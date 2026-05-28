@@ -1,4 +1,8 @@
-pyautogen>=0.2.30
+# AutoGen 0.3+ replaced GroupChat with a different API, and current
+# pyautogen releases (0.10+) are only a proxy for autogen-agentchat.
+# This project is written against the 0.2 line. Do not widen this cap
+# without rewriting the agents.
+pyautogen>=0.2.30,<0.3
 python-dotenv>=1.0.0
 anthropic>=0.40.0
 pypdf>=4.0.0
