@@ -38,6 +38,29 @@ import autogen
 load_dotenv()
 
 
+def write_text_atomic(path: str, text: str) -> None:
+    """Replace ``path`` with ``text`` only after the bytes are on disk.
+
+    ``memory.json`` and ``.paper_cache.json`` used to be opened with
+    ``"w"``, so a crash mid-write left a file the next startup could not
+    parse. The temp file sits in the same directory so ``os.replace``
+    does not cross filesystems.
+    """
+    directory = os.path.dirname(os.path.abspath(path)) or "."
+    os.makedirs(directory, exist_ok=True)
+    fd, temp_path = tempfile.mkstemp(dir=directory, prefix=".tmp-", suffix=".txt")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp_path, path)
+        temp_path = None
+    finally:
+        if temp_path is not None and os.path.exists(temp_path):
+            os.unlink(temp_path)
+
+
 # ============================================================
 # Cost Tracking
 # ============================================================
