@@ -7,6 +7,12 @@ pyautogen>=0.2.30,<0.3
 # pyautogen 0.2 imports anthropic.types.Completion. That name was removed
 # in anthropic 1.0, so an unpinned install cannot even construct an agent.
 anthropic>=0.40.0,<1
+
 python-dotenv>=1.0.0
+
 pypdf>=4.0.0
-gradio>=5.0.0
+
+# ui.py passes theme= and css= to gr.Blocks(). Gradio 6 moved those
+# arguments onto Blocks.launch(), so `gradio>=5` currently installs a
+# major the UI was not written for.
+gradio>=5.0.0,<6
