@@ -225,10 +225,14 @@ def load_memory() -> dict:
     return memory
 
 
-def save_memory(memory: dict):
-    """保存跨 session 记忆。"""
-    with open(MEMORY_FILE, "w", encoding="utf-8") as f:
-        json.dump(memory, f, indent=2, ensure_ascii=False)
+def save_memory(memory: dict) -> None:
+    """保存跨 session 记忆。
+
+    The file is replaced atomically. A crash while dumping JSON used to
+    leave ``memory.json`` truncated, and the next import started empty.
+    """
+    payload = json.dumps(memory, indent=2, ensure_ascii=False) + "\n"
+    write_text_atomic(MEMORY_FILE, payload)
 
 
 def update_memory_from_session(messages):
