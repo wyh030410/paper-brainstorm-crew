@@ -548,9 +548,10 @@ def _load_cache() -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def _save_cache(cache: dict):
-    with open(CACHE_FILE, "w", encoding="utf-8") as f:
-        json.dump(cache, f, indent=2, ensure_ascii=False)
+def _save_cache(cache: dict) -> None:
+    """Persist the search cache without truncating it on a crash."""
+    payload = json.dumps(cache, indent=2, ensure_ascii=False) + "\n"
+    write_text_atomic(CACHE_FILE, payload)
 
 
 def _search_failure(reason: str) -> str:
