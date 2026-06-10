@@ -1003,9 +1003,7 @@ def save_proposal(
 ) -> str:
     """Save the proposal to proposals/<title>.md"""
     filepath = proposal_path_for(title)
-    with open(filepath, "w", encoding="utf-8") as f:
-        f.write(content)
-
+    write_text_atomic(filepath, content)
     return f"Proposal saved to {filepath}"
 
 
@@ -1055,9 +1053,7 @@ def save_related_work(
 ) -> str:
     """Save the related work draft to proposals/<title>-related-work.md"""
     filepath = proposal_path_for(title, related_work=True)
-    with open(filepath, "w", encoding="utf-8") as f:
-        f.write(content)
-
+    write_text_atomic(filepath, content)
     return f"Related work saved to {filepath}"
 
 
