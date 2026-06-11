@@ -52,6 +52,31 @@ PRICING = {
 }
 
 
+def _message_text(content) -> str:
+    """Coerce AutoGen message content to plain text.
+
+    Tool results and multimodal replies sometimes arrive as a list of
+    blocks. Callers that assume a string (``.upper()``, ``.strip()``)
+    used to crash while saving the transcript.
+    """
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for part in content:
+            if isinstance(part, str):
+                parts.append(part)
+            elif isinstance(part, dict):
+                text = part.get("text") or part.get("content") or ""
+                parts.append(text if isinstance(text, str) else str(text))
+            else:
+                parts.append(str(part))
+        return "\n".join(part for part in parts if part)
+    return str(content)
+
+
 class CostTracker:
     """追踪 session 的 token 消耗和费用。"""
 
@@ -62,21 +87,30 @@ class CostTracker:
         self.rounds = 0
 
     def update_from_messages(self, messages):
-        """从 groupchat messages 估算 token 用量。
-        粗略估算: 1 token ≈ 4 个英文字符。"""
-        new_rounds = len(messages) - self.rounds
-        if new_rounds <= 0:
-            return
+        """从这份 transcript 重新估算 token 用量。
 
-        for msg in messages[self.rounds:]:
-            content = msg.get("content", "") or ""
-            # 粗略估算: 输出 token ≈ 内容长度/4
-            est_output = len(content) // 4
-            # 输入 token ≈ 之前所有消息的累计长度/4（上下文窗口）
-            est_input = sum(len(m.get("content", "") or "") for m in messages[:self.rounds]) // 4
-            self.total_output_tokens += est_output
-            self.total_input_tokens += est_input
-            self.rounds += 1
+        粗略估算: 1 token ≈ 4 个英文字符。输入按「该条消息之前的上下文」计。
+
+        第二次 session（UI 或 ``--parallel``）会清空 ``groupchat.messages``。
+        旧实现把 ``self.rounds`` 当成同一条列表上的游标，列表被换掉之后
+        要么直接 return，要么只算尾巴，费用就串台了。这里每次都按整表重算，
+        同一份 messages 再调用一次结果不变。
+        """
+        input_tokens = 0
+        output_tokens = 0
+        context_chars = 0
+        counted = 0
+        for msg in messages:
+            if not isinstance(msg, dict):
+                continue
+            content = _message_text(msg.get("content"))
+            output_tokens += len(content) // 4
+            input_tokens += context_chars // 4
+            context_chars += len(content)
+            counted += 1
+        self.total_input_tokens = input_tokens
+        self.total_output_tokens = output_tokens
+        self.rounds = counted
 
     def get_cost(self, model: str = "claude-opus-4-5") -> float:
         """计算估算费用。"""
