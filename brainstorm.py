@@ -77,6 +77,26 @@ def _message_text(content) -> str:
     return str(content)
 
 
+def prices_for_model(model: str) -> dict[str, float]:
+    """Return USD per million tokens for ``model``.
+
+    A dated snapshot such as ``claude-sonnet-4-5-20250929`` uses the price
+    of the undated name. The match is the 8-digit date only, so
+    ``gpt-4o-mini`` does not inherit ``gpt-4o``. Unknown models keep the
+    previous fallback: Claude Opus pricing.
+    """
+    if model in PRICING:
+        return PRICING[model]
+    for name, prices in sorted(PRICING.items(), key=lambda item: len(item[0]), reverse=True):
+        prefix = name + "-"
+        if not model.startswith(prefix):
+            continue
+        suffix = model[len(prefix):]
+        if len(suffix) == 8 and suffix.isdigit():
+            return prices
+    return PRICING["claude-opus-4-5"]
+
+
 class CostTracker:
     """追踪 session 的 token 消耗和费用。"""
 
@@ -114,7 +134,7 @@ class CostTracker:
 
     def get_cost(self, model: str = "claude-opus-4-5") -> float:
         """计算估算费用。"""
-        prices = PRICING.get(model, PRICING["claude-opus-4-5"])
+        prices = prices_for_model(model)
         input_cost = (self.total_input_tokens / 1_000_000) * prices["input"]
         output_cost = (self.total_output_tokens / 1_000_000) * prices["output"]
         return input_cost + output_cost
