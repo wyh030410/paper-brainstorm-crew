@@ -1194,8 +1194,7 @@ def export_session(messages, sessions_dir: str | None = None, when: datetime | N
             lines.append(f"{idea}\n")
             lines.append("---\n")
 
-    with open(filepath, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
+    write_text_atomic(filepath, "\n".join(lines))
 
     print(f"\n[Session] Transcript saved to {filepath}")
     return filepath
