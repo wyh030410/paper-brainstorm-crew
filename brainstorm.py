@@ -625,6 +625,8 @@ def search_papers(
     for each matching paper. Use this to verify novelty claims and find
     related work — never fabricate citations.
     """
+    if not isinstance(query, str) or not query.strip():
+        return _search_failure("query must be a non-empty string")
     try:
         max_results = int(max_results)
     except (TypeError, ValueError):
