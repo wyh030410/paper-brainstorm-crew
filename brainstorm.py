@@ -168,12 +168,36 @@ cost_tracker = CostTracker()
 MEMORY_FILE = os.path.join(os.path.dirname(__file__), "memory.json")
 
 
-def load_memory() -> dict:
-    """加载跨 session 记忆。"""
-    if os.path.exists(MEMORY_FILE):
-        with open(MEMORY_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
+def _empty_memory() -> dict:
     return {"sessions": [], "locked_ideas": [], "rejected_directions": []}
+
+
+def load_memory() -> dict:
+    """加载跨 session 记忆。
+
+    文件不存在、JSON 写到一半、或者少了某个字段时，组会仍然要能开。
+    坏掉的 memory.json 以前会在 import 阶段直接把进程打崩。
+    """
+    if not os.path.exists(MEMORY_FILE):
+        return _empty_memory()
+    try:
+        with open(MEMORY_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"[WARNING] Could not read {MEMORY_FILE}: {exc}. Starting with empty memory.")
+        return _empty_memory()
+    if not isinstance(data, dict):
+        print(f"[WARNING] {MEMORY_FILE} is not a JSON object. Starting with empty memory.")
+        return _empty_memory()
+
+    memory = _empty_memory()
+    for key, value in data.items():
+        if key not in memory:
+            memory[key] = value
+    for key in ("sessions", "locked_ideas", "rejected_directions"):
+        value = data.get(key, [])
+        memory[key] = value if isinstance(value, list) else []
+    return memory
 
 
 def save_memory(memory: dict):
