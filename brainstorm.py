@@ -217,27 +217,28 @@ def update_memory_from_session(messages):
         "locked": False,
     }
 
-    for msg in messages:
-        content = msg.get("content", "") or ""
+    for idx, msg in enumerate(messages):
+        if not isinstance(msg, dict):
+            continue
+        content = _message_text(msg.get("content"))
         name = msg.get("name", "")
 
-        # 记录 Explorer 提出的 idea（包含 "pitch" 关键词的消息）
+        # 记录 Explorer 提出的 idea（取第一条较长发言的首行）
         if name == "senior_explorer" and len(content) > 100:
-            # 取第一行作为 idea 概要
             first_line = content.strip().split("\n")[0][:200]
             if first_line not in session_record["ideas_discussed"]:
                 session_record["ideas_discussed"].append(first_line)
 
         # 记录被否决的方向（Critic 说 "weak" 或 "not a paper"）
+        # 用 enumerate 的下标，不要 messages.index：两条内容相同的批评
+        # 会指到第一次出现的位置，后面的 idea 就记错了。
         if name == "harsh_critic":
             content_lower = content.lower()
             if any(w in content_lower for w in ["weak", "not a paper", "tech report", "incremental"]):
-                # 找到被批评的上一条 explorer 消息
-                idx = messages.index(msg)
                 for prev in reversed(messages[:idx]):
-                    if prev.get("name") == "senior_explorer":
-                        direction = prev.get("content", "").strip().split("\n")[0][:200]
-                        if direction not in memory["rejected_directions"]:
+                    if isinstance(prev, dict) and prev.get("name") == "senior_explorer":
+                        direction = _message_text(prev.get("content")).strip().split("\n")[0][:200]
+                        if direction and direction not in memory["rejected_directions"]:
                             memory["rejected_directions"].append(direction)
                         break
 
@@ -268,22 +269,23 @@ def get_memory_context() -> str:
     if memory["locked_ideas"]:
         lines.append(f"\nPreviously LOCKED ideas ({len(memory['locked_ideas'])}):")
         for i, idea in enumerate(memory["locked_ideas"], 1):
-            # 只取前几行
-            preview = idea.strip().split("\n")[0][:150]
+            # 只取前几行。旧文件里偶发非字符串，不要让 startup 崩掉。
+            preview = _message_text(idea).strip().split("\n")[0][:150]
             lines.append(f"  {i}. {preview}")
 
     if memory["rejected_directions"]:
-        lines.append(f"\nPreviously REJECTED directions (avoid repeating):")
-        for d in memory["rejected_directions"][-5:]:  # 只显示最近 5 个
-            lines.append(f"  - {d}")
+        lines.append("\nPreviously REJECTED directions (avoid repeating):")
+        for direction in memory["rejected_directions"][-5:]:  # 只显示最近 5 个
+            lines.append(f"  - {_message_text(direction)}")
 
-    if memory["sessions"]:
+    if memory["sessions"] and isinstance(memory["sessions"][-1], dict):
         last = memory["sessions"][-1]
-        lines.append(f"\nLast session: {last['date']} ({last['rounds']} rounds)")
-        if last["ideas_discussed"]:
-            lines.append(f"  Ideas discussed:")
-            for idea in last["ideas_discussed"][:3]:
-                lines.append(f"    - {idea}")
+        lines.append(f"\nLast session: {last.get('date', '?')} ({last.get('rounds', '?')} rounds)")
+        discussed = last.get("ideas_discussed") or []
+        if isinstance(discussed, list) and discussed:
+            lines.append("  Ideas discussed:")
+            for idea in discussed[:3]:
+                lines.append(f"    - {_message_text(idea)}")
 
     return "\n".join(lines)
 
