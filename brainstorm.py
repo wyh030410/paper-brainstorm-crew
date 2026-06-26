@@ -627,6 +627,7 @@ def search_papers(
     """
     if not isinstance(query, str) or not query.strip():
         return _search_failure("query must be a non-empty string")
+    query = query.strip()
     try:
         max_results = int(max_results)
     except (TypeError, ValueError):
