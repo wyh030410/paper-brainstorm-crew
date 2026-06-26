@@ -166,3 +166,13 @@ def test_max_results_is_clamped_and_must_be_an_integer(monkeypatch, cache_path):
     bs.search_papers("quantization VLA", max_results=50)
     assert "limit=10" in seen["url"]
     assert "integer" in bs.search_papers("quantization VLA", max_results="many")
+
+
+def test_blank_query_does_not_call_the_api(monkeypatch, cache_path):
+    def fake_urlopen(req, timeout=15):
+        raise AssertionError("API should not be called")
+
+    monkeypatch.setattr(bs.urllib.request, "urlopen", fake_urlopen)
+    assert "non-empty" in bs.search_papers("   ")
+    assert "non-empty" in bs.search_papers("")
+    assert not cache_path.exists()
