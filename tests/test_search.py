@@ -176,3 +176,16 @@ def test_blank_query_does_not_call_the_api(monkeypatch, cache_path):
     assert "non-empty" in bs.search_papers("   ")
     assert "non-empty" in bs.search_papers("")
     assert not cache_path.exists()
+
+
+def test_padded_query_shares_the_cache_entry(monkeypatch, cache_path):
+    calls = []
+
+    def fake_urlopen(req, timeout=15):
+        calls.append(req.full_url)
+        return _Response({"data": [_paper()]})
+
+    monkeypatch.setattr(bs.urllib.request, "urlopen", fake_urlopen)
+    bs.search_papers("  quantization VLA  ")
+    bs.search_papers("quantization VLA")
+    assert len(calls) == 1
