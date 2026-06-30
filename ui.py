@@ -269,19 +269,23 @@ def get_memory_info():
     if memory.get("locked_ideas"):
         lines.append(f"### 已锁定 Ideas ({len(memory['locked_ideas'])})")
         for i, idea in enumerate(memory["locked_ideas"], 1):
-            preview = idea.strip().split("\n")[0][:120]
+            text = idea if isinstance(idea, str) else str(idea)
+            preview = text.strip().split("\n")[0][:120]
             lines.append(f"{i}. {preview}")
 
     if memory.get("rejected_directions"):
         lines.append(f"\n### 被否决的方向 ({len(memory['rejected_directions'])})")
-        for d in memory["rejected_directions"][-5:]:
-            lines.append(f"- {d[:100]}")
+        for direction in memory["rejected_directions"][-5:]:
+            text = direction if isinstance(direction, str) else str(direction)
+            lines.append(f"- {text[:100]}")
 
     if memory.get("sessions"):
         lines.append(f"\n### 历史 Sessions ({len(memory['sessions'])})")
-        for s in memory["sessions"][-5:]:
-            locked_tag = " 🔒" if s.get("locked") else ""
-            lines.append(f"- {s['date']} — {s['rounds']} 轮{locked_tag}")
+        for session in memory["sessions"][-5:]:
+            if not isinstance(session, dict):
+                continue
+            locked_tag = " 🔒" if session.get("locked") else ""
+            lines.append(f"- {session.get('date', '?')} — {session.get('rounds', '?')} 轮{locked_tag}")
 
     return "\n".join(lines) if lines else "暂无记忆记录"
 
