@@ -570,6 +570,8 @@ def semantic_scholar_year(year_range: str) -> str:
     out as an HTTP 400.
     """
     text = (year_range or "").strip()
+    for dash in ("\u2010", "\u2011", "\u2012", "\u2013", "\u2014", "\u2212"):
+        text = text.replace(dash, "-")
     if not text or "-" not in text:
         return ""
     parts = [part.strip() for part in text.split("-")]
