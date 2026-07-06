@@ -189,3 +189,8 @@ def test_padded_query_shares_the_cache_entry(monkeypatch, cache_path):
     bs.search_papers("  quantization VLA  ")
     bs.search_papers("quantization VLA")
     assert len(calls) == 1
+
+
+def test_unicode_dash_year_range_normalizes():
+    assert bs.semantic_scholar_year("2024\u20132026") == "2024-2026"
+    assert bs.semantic_scholar_year("2024\u20142026") == "2024-2026"
