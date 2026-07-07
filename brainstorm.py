@@ -949,25 +949,45 @@ Let's start. Senior Explorer, propose your first idea — but ONE idea,
 not a list. Make it specific and bold.
 """
 
-def export_session(messages):
-    """将完整对话导出为 Markdown 文件到 sessions/ 目录。"""
-    from datetime import datetime
+def session_export_path(sessions_dir: str, when: datetime) -> str:
+    """Pick ``sessions/YYYYMMDD-HHMM.md``, adding ``-2`` when that name exists.
 
-    sessions_dir = os.path.join(os.path.dirname(__file__), "sessions")
+    ``--parallel`` runs sessions back to back. Two that finish in the same
+    minute used to open the same path and the second transcript replaced
+    the first.
+    """
+    stamp = when.strftime("%Y%m%d-%H%M")
+    candidate = os.path.join(sessions_dir, f"{stamp}.md")
+    if not os.path.exists(candidate):
+        return candidate
+    suffix = 2
+    while True:
+        candidate = os.path.join(sessions_dir, f"{stamp}-{suffix}.md")
+        if not os.path.exists(candidate):
+            return candidate
+        suffix += 1
+
+
+def export_session(messages, sessions_dir: str | None = None, when: datetime | None = None):
+    """将完整对话导出为 Markdown 文件到 sessions/ 目录。"""
+    if sessions_dir is None:
+        sessions_dir = os.path.join(os.path.dirname(__file__), "sessions")
     os.makedirs(sessions_dir, exist_ok=True)
 
-    timestamp = datetime.now().strftime("%Y%m%d-%H%M")
-    filepath = os.path.join(sessions_dir, f"{timestamp}.md")
+    when = when or datetime.now()
+    filepath = session_export_path(sessions_dir, when)
 
     lines = []
-    lines.append(f"# Brainstorm Session — {datetime.now().strftime('%Y-%m-%d %H:%M')}\n")
+    lines.append(f"# Brainstorm Session — {when.strftime('%Y-%m-%d %H:%M')}\n")
 
     # 检查是否有 IDEA LOCKED
     locked_ideas = []
 
     for msg in messages:
+        if not isinstance(msg, dict):
+            continue
         name = msg.get("name", msg.get("role", "unknown"))
-        content = msg.get("content", "")
+        content = _message_text(msg.get("content"))
         if not content:
             continue
 
