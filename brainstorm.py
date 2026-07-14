@@ -791,20 +791,66 @@ Rules:
 )
 
 
+PROPOSALS_DIR = os.path.join(os.path.dirname(__file__), "proposals")
+_SLUG_CHARS = '/\\:*?"<>|'
+
+
+def slugify_title(title: str) -> str:
+    """Lower-case, turn spaces into hyphens, drop path characters.
+
+    ``"Quantized VLA"`` stays ``quantized-vla``. A title that is only
+    separators used to create ``.md``; that becomes ``untitled``.
+    """
+    slug = (title or "").lower().replace(" ", "-")
+    for ch in _SLUG_CHARS:
+        slug = slug.replace(ch, "")
+    if slug in {"", ".", ".."}:
+        return "untitled"
+    return slug
+
+
+def proposal_filename(title: str, *, related_work: bool = False) -> str:
+    suffix = "-related-work" if related_work else ""
+    return f"{slugify_title(title)}{suffix}.md"
+
+
+def proposal_path_for(title: str, *, related_work: bool = False) -> str:
+    """Absolute path for a proposal, guaranteed to stay inside ``proposals/``."""
+    os.makedirs(PROPOSALS_DIR, exist_ok=True)
+    filename = proposal_filename(title, related_work=related_work)
+    root = os.path.abspath(PROPOSALS_DIR)
+    path = os.path.abspath(os.path.join(root, filename))
+    if os.path.commonpath([root, path]) != root:
+        raise ValueError(f"Refusing to write outside proposals/: {filename}")
+    return path
+
+
+def resolve_proposal_filename(filename: str) -> str | None:
+    """Map a user-supplied name to a file inside ``proposals/``.
+
+    Returns None for empty names, nested paths, and anything that would
+    leave the directory (``../../.env`` used to be opened as-is).
+    """
+    if not isinstance(filename, str) or not filename or os.path.basename(filename) != filename:
+        return None
+    if filename in {".", ".."}:
+        return None
+    root = os.path.abspath(PROPOSALS_DIR)
+    path = os.path.abspath(os.path.join(root, filename))
+    try:
+        if os.path.commonpath([root, path]) != root:
+            return None
+    except ValueError:
+        return None
+    return path
+
+
 def save_proposal(
     title: Annotated[str, "Short title for the proposal, used as filename (e.g. 'quantized-vla-lora')"],
     content: Annotated[str, "The full proposal content in Markdown"],
 ) -> str:
     """Save the proposal to proposals/<title>.md"""
-    proposals_dir = os.path.join(os.path.dirname(__file__), "proposals")
-    os.makedirs(proposals_dir, exist_ok=True)
-
-    # 清理文件名
-    slug = title.lower().replace(" ", "-")
-    for ch in ['/', '\\', ':', '*', '?', '"', '<', '>', '|']:
-        slug = slug.replace(ch, '')
-    filepath = os.path.join(proposals_dir, f"{slug}.md")
-
+    filepath = proposal_path_for(title)
     with open(filepath, "w", encoding="utf-8") as f:
         f.write(content)
 
@@ -856,14 +902,7 @@ def save_related_work(
     content: Annotated[str, "The Related Work section in Markdown"],
 ) -> str:
     """Save the related work draft to proposals/<title>-related-work.md"""
-    proposals_dir = os.path.join(os.path.dirname(__file__), "proposals")
-    os.makedirs(proposals_dir, exist_ok=True)
-
-    slug = title.lower().replace(" ", "-")
-    for ch in ['/', '\\', ':', '*', '?', '"', '<', '>', '|']:
-        slug = slug.replace(ch, '')
-    filepath = os.path.join(proposals_dir, f"{slug}-related-work.md")
-
+    filepath = proposal_path_for(title, related_work=True)
     with open(filepath, "w", encoding="utf-8") as f:
         f.write(content)
 
