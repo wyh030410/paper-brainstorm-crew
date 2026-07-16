@@ -292,7 +292,7 @@ def get_memory_info():
 
 def list_proposals():
     """列出已生成的 proposals。"""
-    proposals_dir = os.path.join(os.path.dirname(bs.__file__), "proposals")
+    proposals_dir = bs.PROPOSALS_DIR
     if not os.path.isdir(proposals_dir):
         return "暂无 proposal"
 
@@ -301,18 +301,23 @@ def list_proposals():
         return "暂无 proposal"
 
     lines = []
-    for f in files:
-        path = os.path.join(proposals_dir, f)
+    for filename in files:
+        path = os.path.join(proposals_dir, filename)
+        if not os.path.isfile(path):
+            continue
         size = os.path.getsize(path)
-        lines.append(f"- **{f}** ({size} bytes)")
-    return "\n".join(lines)
+        lines.append(f"- **{filename}** ({size} bytes)")
+    return "\n".join(lines) if lines else "暂无 proposal"
 
 
 def read_proposal(filename):
-    """读取一个 proposal 文件的内容。"""
-    proposals_dir = os.path.join(os.path.dirname(bs.__file__), "proposals")
-    path = os.path.join(proposals_dir, filename)
-    if os.path.exists(path):
+    """读取一个 proposal 文件的内容。
+
+    Names that leave ``proposals/`` are treated as missing. Joining
+    ``../../.env`` onto the directory used to open that file.
+    """
+    path = bs.resolve_proposal_filename(filename)
+    if path and os.path.isfile(path):
         with open(path, "r", encoding="utf-8") as f:
             return f.read()
     return "文件不存在"
