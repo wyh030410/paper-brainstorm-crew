@@ -630,6 +630,9 @@ def search_papers(
     if not isinstance(query, str) or not query.strip():
         return _search_failure("query must be a non-empty string")
     query = query.strip()
+    # bool is a subclass of int; int(True) == 1 would silently ask for one paper.
+    if isinstance(max_results, bool):
+        return _search_failure(f"max_results must be an integer, got {max_results!r}")
     try:
         max_results = int(max_results)
     except (TypeError, ValueError):
