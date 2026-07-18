@@ -194,3 +194,11 @@ def test_padded_query_shares_the_cache_entry(monkeypatch, cache_path):
 def test_unicode_dash_year_range_normalizes():
     assert bs.semantic_scholar_year("2024\u20132026") == "2024-2026"
     assert bs.semantic_scholar_year("2024\u20142026") == "2024-2026"
+
+
+def test_bool_max_results_is_rejected(monkeypatch, cache_path):
+    def fake_urlopen(req, timeout=15):
+        raise AssertionError("API should not be called")
+
+    monkeypatch.setattr(bs.urllib.request, "urlopen", fake_urlopen)
+    assert "integer" in bs.search_papers("quantization VLA", max_results=True)
