@@ -24,6 +24,7 @@ import os
 import json
 import hashlib
 import glob
+import shutil
 import sys
 import tempfile
 import urllib.request
@@ -348,6 +349,36 @@ def _get_summary_path(pdf_filename: str) -> str:
     """PDF 文件名 → 对应的摘要 .md 路径。"""
     name = os.path.splitext(pdf_filename)[0]
     return os.path.join(SUMMARIES_DIR, f"{name}.md")
+
+
+def publish_new_file(source_path: str, dest: str) -> None:
+    """Copy ``source_path`` to ``dest`` and leave an existing dest untouched.
+
+    A hard link publishes the bytes without a half-written PDF. Filesystems
+    that refuse ``os.link`` (some Windows setups, odd mounts) fall back to
+    an exclusive create, which still will not clobber a paper already in
+    ``docs/``.
+    """
+    directory = os.path.dirname(os.path.abspath(dest)) or "."
+    os.makedirs(directory, exist_ok=True)
+    fd, temp_path = tempfile.mkstemp(dir=directory)
+    try:
+        with os.fdopen(fd, "wb") as target, open(source_path, "rb") as source:
+            shutil.copyfileobj(source, target)
+        try:
+            os.link(temp_path, dest)
+        except FileExistsError:
+            raise
+        except OSError:
+            try:
+                out_fd = os.open(dest, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+            except FileExistsError:
+                raise
+            with os.fdopen(out_fd, "wb") as target, open(temp_path, "rb") as source:
+                shutil.copyfileobj(source, target)
+    finally:
+        if os.path.exists(temp_path):
+            os.unlink(temp_path)
 
 
 def _process_new_pdfs(*, force=False):
