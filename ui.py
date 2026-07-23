@@ -15,8 +15,6 @@ import json
 import threading
 import queue
 import time
-import shutil
-import tempfile
 from datetime import datetime
 
 import gradio as gr
@@ -233,16 +231,23 @@ def upload_pdf(files):
         return "没有选择文件"
 
     os.makedirs(bs.DOCS_DIR, exist_ok=True)
+    root = os.path.abspath(bs.DOCS_DIR)
     results = []
     for f in files:
-        filename = os.path.basename(f)
-        dest = os.path.join(bs.DOCS_DIR, filename)
+        filename = os.path.basename(str(f))
+        if filename in {"", ".", ".."}:
+            results.append(f"- {filename}：文件名无效")
+            continue
+        dest = os.path.abspath(os.path.join(root, filename))
         try:
-            with tempfile.NamedTemporaryFile(dir=bs.DOCS_DIR) as target:
-                with open(f, "rb") as source:
-                    shutil.copyfileobj(source, target)
-                target.flush()
-                os.link(target.name, dest)
+            if os.path.commonpath([root, dest]) != root:
+                results.append(f"- {filename}：文件名无效")
+                continue
+        except ValueError:
+            results.append(f"- {filename}：文件名无效")
+            continue
+        try:
+            bs.publish_new_file(str(f), dest)
         except FileExistsError:
             results.append(f"- {filename}：已存在，沿用论文库中的文件")
             continue
