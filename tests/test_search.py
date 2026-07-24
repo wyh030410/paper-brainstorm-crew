@@ -202,3 +202,19 @@ def test_bool_max_results_is_rejected(monkeypatch, cache_path):
 
     monkeypatch.setattr(bs.urllib.request, "urlopen", fake_urlopen)
     assert "integer" in bs.search_papers("quantization VLA", max_results=True)
+
+
+def test_gateway_error_is_retried(monkeypatch, cache_path):
+    calls = {"n": 0}
+
+    def fake_urlopen(req, timeout=15):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise urllib.error.HTTPError(req.full_url, 503, "unavailable", hdrs=None, fp=None)
+        return _Response({"data": [_paper(title="After retry")]})
+
+    monkeypatch.setattr(bs.urllib.request, "urlopen", fake_urlopen)
+    import time
+    monkeypatch.setattr(time, "sleep", lambda _seconds: None)
+    assert "After retry" in bs.search_papers("quantization VLA")
+    assert calls["n"] == 2
