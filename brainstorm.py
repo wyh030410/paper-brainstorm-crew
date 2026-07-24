@@ -676,7 +676,7 @@ def search_papers(
                 data = json.loads(resp.read().decode())
             break
         except urllib.error.HTTPError as e:
-            if e.code == 429 and attempt < 2:
+            if e.code in (429, 500, 502, 503) and attempt < 2:
                 time.sleep(2 * (attempt + 1))  # 退避重试: 2s, 4s
                 continue
             return _search_failure(f"HTTP {e.code}")
