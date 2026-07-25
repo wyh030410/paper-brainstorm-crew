@@ -218,3 +218,11 @@ def test_gateway_error_is_retried(monkeypatch, cache_path):
     monkeypatch.setattr(time, "sleep", lambda _seconds: None)
     assert "After retry" in bs.search_papers("quantization VLA")
     assert calls["n"] == 2
+
+
+def test_string_author_names_are_listed(monkeypatch, cache_path):
+    def fake_urlopen(req, timeout=15):
+        return _Response({"data": [_paper(authors=["Zhang", "Li"])]})
+
+    monkeypatch.setattr(bs.urllib.request, "urlopen", fake_urlopen)
+    assert "Authors: Zhang, Li" in bs.search_papers("quantization VLA")
