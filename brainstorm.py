@@ -594,7 +594,9 @@ def _format_papers(query: str, papers: list) -> str:
         names: list[str] = []
         if isinstance(authors_raw, list):
             for author in authors_raw[:3]:
-                if isinstance(author, dict) and author.get("name"):
+                if isinstance(author, str) and author.strip():
+                    names.append(author.strip())
+                elif isinstance(author, dict) and author.get("name"):
                     names.append(str(author["name"]))
             authors = ", ".join(names)
             if len(authors_raw) > 3 and authors:
