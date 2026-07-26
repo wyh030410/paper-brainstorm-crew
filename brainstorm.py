@@ -535,6 +535,7 @@ if __name__ == "__main__" and _reference_papers:
 # repeated requests.
 
 CACHE_FILE = os.path.join(os.path.dirname(__file__), ".paper_cache.json")
+SEARCH_CACHE_MAX_ENTRIES = 200
 
 
 def _load_cache() -> dict:
@@ -697,6 +698,8 @@ def search_papers(
     # 失败结果不进缓存；成功的（包括 "No papers"）也不该把异常写进去。
     # "No papers" 是有效结果，可以缓存，避免同样的空查询反复打 API。
     cache[cache_key] = result
+    while len(cache) > SEARCH_CACHE_MAX_ENTRIES:
+        cache.pop(next(iter(cache)))
     _save_cache(cache)
     return result
 
