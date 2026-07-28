@@ -10,7 +10,6 @@ Then open http://localhost:7860 in your browser.
 from __future__ import annotations
 
 import os
-import sys
 import json
 import threading
 import queue
@@ -20,10 +19,8 @@ from datetime import datetime
 import gradio as gr
 
 # ── 重用 brainstorm.py 里的所有组件 ──────────────────────────
-# 先把 brainstorm 模块当脚本的 __main__ 守卫绕过
-# 我们只需要它的 agent 定义、工具、记忆等
-sys.modules.pop("brainstorm", None)
-
+# 不要从 sys.modules 里删掉再导入。那样会造出第二份 agent / groupchat，
+# UI 里改的记忆和论文库跟已经 import 过的模块对不上。
 import brainstorm as bs
 
 # ── 线程间通信队列 ──────────────────────────────────────────
