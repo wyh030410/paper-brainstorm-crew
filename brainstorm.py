@@ -1084,6 +1084,28 @@ def export_session(messages, sessions_dir: str | None = None, when: datetime | N
     return filepath
 
 
+def parse_parallel_count(argv: list[str] | None = None) -> int | None:
+    """Return how many sessions to run back to back, or None for one interactive session.
+
+    ``--parallel`` alone means 3. A following integer is clamped to 1..5.
+    ``--parallel --resummarize`` used to crash inside ``int()``.
+    """
+    args = sys.argv if argv is None else argv
+    if "--parallel" not in args:
+        return None
+    idx = args.index("--parallel")
+    if idx + 1 >= len(args) or str(args[idx + 1]).startswith("-"):
+        return 3
+    raw = args[idx + 1]
+    try:
+        count = int(raw)
+    except (TypeError, ValueError):
+        raise SystemExit(
+            f"--parallel expects an integer between 1 and 5, got {raw!r}"
+        ) from None
+    return max(1, min(5, count))
+
+
 def run_single_session(prompt=None, session_id=None):
     """运行一次 brainstorm session。"""
     prompt = prompt or INITIAL_PROMPT
@@ -1153,11 +1175,9 @@ def run_parallel_sessions(n=3):
 
 
 if __name__ == "__main__":
-    if "--parallel" in sys.argv:
+    parallel_count = parse_parallel_count()
+    if parallel_count is not None:
         # python brainstorm.py --parallel 3
-        idx = sys.argv.index("--parallel")
-        n = int(sys.argv[idx + 1]) if idx + 1 < len(sys.argv) else 3
-        n = max(1, min(5, n))  # 限制 1-5 个
-        run_parallel_sessions(n)
+        run_parallel_sessions(parallel_count)
     else:
         run_single_session()
