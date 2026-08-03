@@ -226,3 +226,20 @@ def test_string_author_names_are_listed(monkeypatch, cache_path):
 
     monkeypatch.setattr(bs.urllib.request, "urlopen", fake_urlopen)
     assert "Authors: Zhang, Li" in bs.search_papers("quantization VLA")
+
+
+def test_search_cache_drops_the_oldest_entry(monkeypatch, cache_path):
+    monkeypatch.setattr(bs, "SEARCH_CACHE_MAX_ENTRIES", 2)
+    titles = iter(["One", "Two", "Three"])
+
+    def fake_urlopen(req, timeout=15):
+        return _Response({"data": [_paper(title=next(titles))]})
+
+    monkeypatch.setattr(bs.urllib.request, "urlopen", fake_urlopen)
+    bs.search_papers("query one")
+    bs.search_papers("query two")
+    bs.search_papers("query three")
+    stored = cache_path.read_text(encoding="utf-8")
+    assert "One" not in stored
+    assert "Two" in stored
+    assert "Three" in stored
