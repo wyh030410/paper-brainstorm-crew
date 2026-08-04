@@ -602,6 +602,18 @@ def search_papers(
 # OpenAI, Anthropic, Azure, local models, etc.
 # Swap config_list if you prefer GPT-4 / DeepSeek / Qwen.
 
+_MISSING_KEY_MESSAGE = (
+    "ANTHROPIC_API_KEY is not set. Copy .env.example to .env and add your key."
+)
+
+# AutoGen builds the Anthropic client inside AssistantAgent(). Without a
+# key that raises ValueError deep inside the library, after PDF
+# startup has already run. Stop with one sentence instead.
+if not os.getenv("ANTHROPIC_API_KEY"):
+    if __name__ == "__main__":
+        raise SystemExit(_MISSING_KEY_MESSAGE)
+    raise RuntimeError(_MISSING_KEY_MESSAGE)
+
 config_list = [
     {
         "model": "claude-opus-4-5",
@@ -615,6 +627,20 @@ llm_config = {
     "temperature": 0.7,
     "timeout": 120,
 }
+
+
+def missing_llm_credentials() -> str | None:
+    """Return a startup error when the configured client has no api_key."""
+    entry = config_list[0] if config_list else {}
+    if entry.get("api_key"):
+        return None
+    if entry.get("api_type") == "anthropic":
+        return _MISSING_KEY_MESSAGE
+    api_type = entry.get("api_type", "")
+    return (
+        f"No api_key is set for api_type={api_type!r}. "
+        "Add it to .env before starting a session."
+    )
 
 
 # ============================================================
@@ -1108,6 +1134,9 @@ def parse_parallel_count(argv: list[str] | None = None) -> int | None:
 
 def run_single_session(prompt=None, session_id=None):
     """运行一次 brainstorm session。"""
+    problem = missing_llm_credentials()
+    if problem:
+        raise SystemExit(problem)
     prompt = prompt or INITIAL_PROMPT
     label = f" (Session {session_id})" if session_id else ""
     print(f"\n{'=' * 50}")
