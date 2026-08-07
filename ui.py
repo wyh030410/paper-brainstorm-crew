@@ -21,7 +21,12 @@ import gradio as gr
 # ── 重用 brainstorm.py 里的所有组件 ──────────────────────────
 # 不要从 sys.modules 里删掉再导入。那样会造出第二份 agent / groupchat，
 # UI 里改的记忆和论文库跟已经 import 过的模块对不上。
-import brainstorm as bs
+try:
+    import brainstorm as bs
+except RuntimeError as exc:
+    if "ANTHROPIC_API_KEY" in str(exc):
+        raise SystemExit(str(exc)) from exc
+    raise
 
 # ── 线程间通信队列 ──────────────────────────────────────────
 human_input_queue: queue.Queue[str] = queue.Queue()
