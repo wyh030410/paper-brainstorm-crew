@@ -1,0 +1,75 @@
+"""Saved papers and proposals stay inside their directories."""
+
+import os
+
+import pytest
+
+import brainstorm as bs
+import ui
+
+
+def test_save_proposal_keeps_the_historical_slug(monkeypatch, tmp_path):
+    monkeypatch.setattr(bs, "PROPOSALS_DIR", str(tmp_path))
+    message = bs.save_proposal("Quantized VLA", "# Hello")
+    path = tmp_path / "quantized-vla.md"
+    assert path.read_text(encoding="utf-8") == "# Hello"
+    assert str(path) in message
+    related = bs.save_related_work("Quantized VLA", "prior work")
+    assert str(tmp_path / "quantized-vla-related-work.md") in related
+
+
+def test_slashes_in_a_title_cannot_escape_proposals(monkeypatch, tmp_path):
+    monkeypatch.setattr(bs, "PROPOSALS_DIR", str(tmp_path))
+    bs.save_proposal("../../etc/passwd", "not a secret")
+    written = list(tmp_path.iterdir())
+    assert len(written) == 1
+    assert written[0].parent == tmp_path
+    assert written[0].read_text(encoding="utf-8") == "not a secret"
+    assert bs.slugify_title("???") == "untitled"
+
+
+def test_read_proposal_rejects_paths_outside_the_directory(monkeypatch, tmp_path):
+    proposals = tmp_path / "proposals"
+    proposals.mkdir()
+    secret = tmp_path / ".env"
+    secret.write_text("ANTHROPIC_API_KEY=real", encoding="utf-8")
+    (proposals / "idea.md").write_text("body", encoding="utf-8")
+    monkeypatch.setattr(bs, "PROPOSALS_DIR", str(proposals))
+
+    assert bs.resolve_proposal_filename("../../.env") is None
+    assert bs.resolve_proposal_filename("/etc/passwd") is None
+    assert bs.resolve_proposal_filename("..") is None
+    assert ui.read_proposal("../../.env") == "文件不存在"
+    assert ui.read_proposal("idea.md") == "body"
+    assert "idea.md" in ui.list_proposals()
+
+
+def test_publish_new_file_does_not_overwrite(tmp_path):
+    source = tmp_path / "incoming.pdf"
+    source.write_bytes(b"%PDF-new")
+    dest = tmp_path / "docs" / "paper.pdf"
+    dest.parent.mkdir()
+    dest.write_bytes(b"keep")
+    with pytest.raises(FileExistsError):
+        bs.publish_new_file(str(source), str(dest))
+    assert dest.read_bytes() == b"keep"
+
+
+def test_publish_new_file_writes_bytes(tmp_path):
+    source = tmp_path / "incoming.pdf"
+    source.write_bytes(b"%PDF-new")
+    dest = tmp_path / "paper.pdf"
+    bs.publish_new_file(str(source), str(dest))
+    assert dest.read_bytes() == b"%PDF-new"
+
+
+def test_publish_falls_back_when_hard_links_are_unsupported(monkeypatch, tmp_path):
+    def refuse_link(*_args, **_kwargs):
+        raise OSError("operation not supported")
+
+    monkeypatch.setattr(os, "link", refuse_link)
+    source = tmp_path / "incoming.pdf"
+    source.write_bytes(b"%PDF-fallback")
+    dest = tmp_path / "paper.pdf"
+    bs.publish_new_file(str(source), str(dest))
+    assert dest.read_bytes() == b"%PDF-fallback"
