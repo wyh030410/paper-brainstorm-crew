@@ -131,7 +131,7 @@ def test_rate_limit_retries_then_succeeds(monkeypatch, cache_path):
 def test_malformed_payload_and_authors_do_not_raise(monkeypatch, cache_path):
     payloads = iter([
         [],
-        {"data": [{"title": "Only", "authors": [{"id": "1"}, "nope", {"name": "Ada"}]}]},
+        {"data": [{"title": "Only", "authors": [{"id": "1"}, None, {"name": "Ada"}]}]},
     ])
 
     def fake_urlopen(req, timeout=15):
