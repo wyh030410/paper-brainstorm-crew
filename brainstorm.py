@@ -483,8 +483,12 @@ def load_reference_papers() -> str:
     summaries = []
     for md_path in md_files:
         filename = os.path.basename(md_path)
-        with open(md_path, "r", encoding="utf-8") as f:
-            content = f.read().strip()
+        try:
+            with open(md_path, "r", encoding="utf-8") as f:
+                content = f.read().strip()
+        except (OSError, UnicodeError) as exc:
+            print(f"[WARNING] Skipping {filename}: {exc}")
+            continue
         if content:
             summaries.append(f"### {filename}\n{content}\n")
 
