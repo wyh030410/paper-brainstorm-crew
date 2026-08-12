@@ -78,3 +78,17 @@ def test_session_history_is_capped(monkeypatch, tmp_path):
     for _ in range(25):
         bs.update_memory_from_session([{"name": "researcher_you", "content": "continue"}])
     assert len(bs.load_memory()["sessions"]) == 20
+
+
+def test_unreadable_summary_is_skipped(monkeypatch, tmp_path, capsys):
+    summaries = tmp_path / "summaries"
+    summaries.mkdir()
+    good = summaries / "good.md"
+    good.write_text("A real summary.", encoding="utf-8")
+    bad = summaries / "bad.md"
+    bad.write_bytes(b"\xff\xfe not utf-8")
+    monkeypatch.setattr(bs, "SUMMARIES_DIR", str(summaries))
+    text = bs.load_reference_papers()
+    assert "A real summary." in text
+    assert "bad.md" not in text
+    assert "Skipping bad.md" in capsys.readouterr().out
