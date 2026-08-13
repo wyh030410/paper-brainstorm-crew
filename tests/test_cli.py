@@ -1,0 +1,55 @@
+"""Startup flags fail clearly instead of raising inside the library."""
+
+import os
+import pathlib
+import subprocess
+import sys
+
+import pytest
+
+import brainstorm as bs
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+def test_parallel_count_defaults_and_clamps():
+    assert bs.parse_parallel_count(["brainstorm.py"]) is None
+    assert bs.parse_parallel_count(["brainstorm.py", "--parallel"]) == 3
+    assert bs.parse_parallel_count(["brainstorm.py", "--parallel", "--resummarize"]) == 3
+    assert bs.parse_parallel_count(["brainstorm.py", "--parallel", "2"]) == 2
+    assert bs.parse_parallel_count(["brainstorm.py", "--parallel", "0"]) == 1
+    assert bs.parse_parallel_count(["brainstorm.py", "--parallel", "9"]) == 5
+
+
+def test_parallel_rejects_a_non_integer():
+    with pytest.raises(SystemExit, match="integer"):
+        bs.parse_parallel_count(["brainstorm.py", "--parallel", "three"])
+
+
+def test_missing_credentials_follow_the_configured_client():
+    assert bs.missing_llm_credentials() is None
+    original = bs.config_list[0]["api_key"]
+    bs.config_list[0]["api_key"] = None
+    try:
+        message = bs.missing_llm_credentials()
+    finally:
+        bs.config_list[0]["api_key"] = original
+    assert message is not None
+    assert "ANTHROPIC_API_KEY" in message
+
+
+def test_cli_without_api_key_exits_before_the_chat(tmp_path):
+    env = os.environ.copy()
+    env.pop("ANTHROPIC_API_KEY", None)
+    completed = subprocess.run(
+        [sys.executable, str(ROOT / "brainstorm.py")],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert completed.returncode != 0
+    assert "ANTHROPIC_API_KEY is not set" in completed.stderr
+    assert "Traceback" not in completed.stderr
