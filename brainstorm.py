@@ -337,8 +337,22 @@ SUMMARIES_DIR = os.path.join(DOCS_DIR, "summaries")
 PAPER_TEXT_CHAR_LIMIT = 100_000
 
 
-def clip_paper_text(text: str, limit: int = PAPER_TEXT_CHAR_LIMIT) -> str:
+def paper_text_limit() -> int:
+    """Character budget for one PDF summary. PAPER_TEXT_CHAR_LIMIT overrides the default."""
+    raw = os.getenv("PAPER_TEXT_CHAR_LIMIT", "").strip()
+    if not raw:
+        return PAPER_TEXT_CHAR_LIMIT
+    try:
+        value = int(raw)
+    except ValueError:
+        return PAPER_TEXT_CHAR_LIMIT
+    return value if value >= 1000 else PAPER_TEXT_CHAR_LIMIT
+
+
+def clip_paper_text(text: str, limit: int | None = None) -> str:
     """Keep the start of a paper. The summarizer cannot take a whole monograph."""
+    if limit is None:
+        limit = paper_text_limit()
     if not isinstance(text, str):
         text = "" if text is None else str(text)
     if limit < 1:
