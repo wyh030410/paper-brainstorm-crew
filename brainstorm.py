@@ -334,10 +334,25 @@ _memory_context = get_memory_context()
 
 DOCS_DIR = os.path.join(os.path.dirname(__file__), "docs")
 SUMMARIES_DIR = os.path.join(DOCS_DIR, "summaries")
+PAPER_TEXT_CHAR_LIMIT = 100_000
+
+
+def clip_paper_text(text: str, limit: int = PAPER_TEXT_CHAR_LIMIT) -> str:
+    """Keep the start of a paper. The summarizer cannot take a whole monograph."""
+    if not isinstance(text, str):
+        text = "" if text is None else str(text)
+    if limit < 1:
+        raise ValueError("limit must be positive")
+    if len(text) <= limit:
+        return text
+    note = "\n\n[truncated: the rest of the paper was omitted before summarization]\n"
+    keep = max(0, limit - len(note))
+    return text[:keep] + note
 
 
 def _summarize_with_llm(paper_text: str, filename: str) -> str:
     """调用 Claude API 生成论文结构化摘要。"""
+    paper_text = clip_paper_text(paper_text)
     api_key = os.getenv("ANTHROPIC_API_KEY")
     if not api_key:
         raise RuntimeError("ANTHROPIC_API_KEY is required to summarize a PDF")
@@ -349,7 +364,7 @@ def _summarize_with_llm(paper_text: str, filename: str) -> str:
         max_tokens=1500,
         messages=[{
             "role": "user",
-            "content": f"""You are reading the FULL text of an academic paper. Summarize it
+            "content": f"""You are reading an academic paper. The text may be truncated. Summarize it
 in a structured format. Be concise but cover ALL key technical details
 including the method, experiments, and results. Output in English.
 
