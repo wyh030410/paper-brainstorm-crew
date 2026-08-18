@@ -521,6 +521,33 @@ def _save_cache(cache: dict):
         json.dump(cache, f, indent=2, ensure_ascii=False)
 
 
+def _search_failure(reason: str) -> str:
+    return (
+        f"[Search failed: {reason}] — fall back to your training knowledge, "
+        "but flag uncertainty."
+    )
+
+
+def semantic_scholar_year(year_range: str) -> str:
+    """Normalize a year filter for the Semantic Scholar ``year`` parameter.
+
+    ``2024-2026`` and ``2024 - 2026`` both become ``2024-2026``. A value
+    with no dash is ignored, which is what the tool already did for a bare
+    ``2024``. Reversed or non-year ranges raise ValueError instead of going
+    out as an HTTP 400.
+    """
+    text = (year_range or "").strip()
+    if not text or "-" not in text:
+        return ""
+    parts = [part.strip() for part in text.split("-")]
+    if len(parts) != 2 or not all(len(part) == 4 and part.isdigit() for part in parts):
+        raise ValueError(f"year_range must look like '2024-2026', got {year_range!r}")
+    start, end = parts
+    if int(start) > int(end):
+        raise ValueError(f"year_range starts after it ends: {year_range!r}")
+    return f"{start}-{end}"
+
+
 def search_papers(
     query: Annotated[str, "Search query, e.g. 'quantization VLA model'"],
     max_results: Annotated[int, "Number of papers to return (1-10)"] = 5,
@@ -534,9 +561,14 @@ def search_papers(
     """
     max_results = max(1, min(10, max_results))
 
-    # 构建缓存 key
+    try:
+        year = semantic_scholar_year(year_range)
+    except ValueError as exc:
+        return _search_failure(str(exc))
+
+    # 构建缓存 key。用规范化后的年份，避免 "2024 - 2026" 和 "2024-2026" 各打一次 API。
     cache_key = hashlib.md5(
-        f"{query}|{max_results}|{year_range}".encode()
+        f"{query}|{max_results}|{year}".encode()
     ).hexdigest()
     cache = _load_cache()
     if cache_key in cache:
@@ -548,9 +580,8 @@ def search_papers(
         "limit": max_results,
         "fields": "title,authors,year,citationCount,abstract,url",
     }
-    if year_range and "-" in year_range:
-        parts = year_range.split("-")
-        params["year"] = f"{parts[0].strip()}-{parts[1].strip()}"
+    if year:
+        params["year"] = year
 
     url = "https://api.semanticscholar.org/graph/v1/paper/search?" + urllib.parse.urlencode(params)
 
