@@ -27,6 +27,7 @@ import glob
 import shutil
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 import urllib.parse
 from typing import Annotated
@@ -510,10 +511,14 @@ CACHE_FILE = os.path.join(os.path.dirname(__file__), ".paper_cache.json")
 
 
 def _load_cache() -> dict:
-    if os.path.exists(CACHE_FILE):
+    if not os.path.exists(CACHE_FILE):
+        return {}
+    try:
         with open(CACHE_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return {}
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def _save_cache(cache: dict):
@@ -548,6 +553,39 @@ def semantic_scholar_year(year_range: str) -> str:
     return f"{start}-{end}"
 
 
+def _format_papers(query: str, papers: list) -> str:
+    lines = []
+    shown = 0
+    for paper in papers:
+        if not isinstance(paper, dict):
+            continue
+        shown += 1
+        authors_raw = paper.get("authors") or []
+        names: list[str] = []
+        if isinstance(authors_raw, list):
+            for author in authors_raw[:3]:
+                if isinstance(author, dict) and author.get("name"):
+                    names.append(str(author["name"]))
+            authors = ", ".join(names)
+            if len(authors_raw) > 3 and authors:
+                authors += " et al."
+        else:
+            authors = ""
+        abstract = paper.get("abstract") or "No abstract"
+        if not isinstance(abstract, str):
+            abstract = str(abstract)
+        lines.append(
+            f"{shown}. **{paper.get('title') or 'Untitled'}**\n"
+            f"   Authors: {authors}\n"
+            f"   Year: {paper.get('year', '?')} | Citations: {paper.get('citationCount', '?')}\n"
+            f"   URL: {paper.get('url') or 'N/A'}\n"
+            f"   Abstract: {abstract[:200]}...\n"
+        )
+    if shown == 0:
+        return f"No papers found for query: '{query}'. Try different keywords."
+    return f"Found {shown} papers for '{query}':\n\n" + "\n".join(lines)
+
+
 def search_papers(
     query: Annotated[str, "Search query, e.g. 'quantization VLA model'"],
     max_results: Annotated[int, "Number of papers to return (1-10)"] = 5,
@@ -559,6 +597,10 @@ def search_papers(
     for each matching paper. Use this to verify novelty claims and find
     related work — never fabricate citations.
     """
+    try:
+        max_results = int(max_results)
+    except (TypeError, ValueError):
+        return _search_failure(f"max_results must be an integer, got {max_results!r}")
     max_results = max(1, min(10, max_results))
 
     try:
@@ -574,7 +616,7 @@ def search_papers(
     if cache_key in cache:
         return cache[cache_key]
 
-    # 调 Semantic Scholar API
+    # 调 Semantic Scholar API。有 key 就带上，匿名请求更容易 429。
     params = {
         "query": query,
         "limit": max_results,
@@ -584,12 +626,16 @@ def search_papers(
         params["year"] = year
 
     url = "https://api.semanticscholar.org/graph/v1/paper/search?" + urllib.parse.urlencode(params)
+    headers = {"User-Agent": "PaperBrainstormCrew/1.0"}
+    api_key = os.getenv("SEMANTIC_SCHOLAR_API_KEY")
+    if api_key:
+        headers["x-api-key"] = api_key
 
     import time
     data = None
     for attempt in range(3):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "PaperBrainstormCrew/1.0"})
+            req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=15) as resp:
                 data = json.loads(resp.read().decode())
             break
@@ -597,31 +643,21 @@ def search_papers(
             if e.code == 429 and attempt < 2:
                 time.sleep(2 * (attempt + 1))  # 退避重试: 2s, 4s
                 continue
-            return f"[Search failed: HTTP {e.code}] — fall back to your training knowledge, but flag uncertainty."
+            return _search_failure(f"HTTP {e.code}")
         except Exception as e:
-            return f"[Search failed: {e}] — fall back to your training knowledge, but flag uncertainty."
+            return _search_failure(str(e))
 
-    papers = data.get("data", [])
+    if not isinstance(data, dict):
+        return _search_failure("unexpected response")
+    papers = data.get("data") or []
+    if not isinstance(papers, list):
+        return _search_failure("unexpected response")
     if not papers:
         return f"No papers found for query: '{query}'. Try different keywords."
 
-    # 格式化结果
-    lines = [f"Found {len(papers)} papers for '{query}':\n"]
-    for i, p in enumerate(papers, 1):
-        authors = ", ".join(a["name"] for a in (p.get("authors") or [])[:3])
-        if len(p.get("authors") or []) > 3:
-            authors += " et al."
-        abstract = (p.get("abstract") or "No abstract")[:200]
-        lines.append(
-            f"{i}. **{p.get('title', 'Untitled')}**\n"
-            f"   Authors: {authors}\n"
-            f"   Year: {p.get('year', '?')} | Citations: {p.get('citationCount', '?')}\n"
-            f"   URL: {p.get('url', 'N/A')}\n"
-            f"   Abstract: {abstract}...\n"
-        )
-
-    result = "\n".join(lines)
-    # 缓存结果
+    result = _format_papers(query, papers)
+    # 失败结果不进缓存；成功的（包括 "No papers"）也不该把异常写进去。
+    # "No papers" 是有效结果，可以缓存，避免同样的空查询反复打 API。
     cache[cache_key] = result
     _save_cache(cache)
     return result
