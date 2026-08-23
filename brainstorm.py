@@ -991,17 +991,23 @@ Rules:
 
 PROPOSALS_DIR = os.path.join(os.path.dirname(__file__), "proposals")
 _SLUG_CHARS = '/\\:*?"<>|'
+SLUG_MAX_LEN = 80
 
 
 def slugify_title(title: str) -> str:
-    """Lower-case, turn spaces into hyphens, drop path characters.
+    """Lower-case, turn spaces into hyphens, drop path and control characters.
 
     ``"Quantized VLA"`` stays ``quantized-vla``. A title that is only
     separators used to create ``.md``; that becomes ``untitled``.
+    Newlines and other non-printable characters are removed, and the
+    slug is capped so it cannot overflow a filename.
     """
-    slug = (title or "").lower().replace(" ", "-")
+    raw = title if isinstance(title, str) else ""
+    slug = raw.lower().replace(" ", "-")
     for ch in _SLUG_CHARS:
         slug = slug.replace(ch, "")
+    slug = "".join(ch for ch in slug if ch.isprintable())
+    slug = slug[:SLUG_MAX_LEN].strip("-.")
     if slug in {"", ".", ".."}:
         return "untitled"
     return slug
