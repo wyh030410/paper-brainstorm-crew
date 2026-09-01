@@ -145,7 +145,7 @@ class CostTracker:
         """打印费用摘要。"""
         cost = self.get_cost(model)
         print(f"\n{'=' * 50}")
-        print(f"SESSION COST ESTIMATE")
+        print("SESSION COST ESTIMATE")
         print(f"{'=' * 50}")
         print(f"  Rounds:        {self.rounds}")
         print(f"  Input tokens:  ~{self.total_input_tokens:,}")
@@ -153,7 +153,7 @@ class CostTracker:
         print(f"  Model:         {model}")
         print(f"  Est. cost:     ${cost:.4f}")
         print(f"{'=' * 50}")
-        print(f"  (Rough estimate — actual cost may vary)")
+        print("  (Rough estimate — actual cost may vary)")
 
 
 cost_tracker = CostTracker()
@@ -489,9 +489,9 @@ if __name__ == "__main__" and _reference_papers:
     if total_chars > 15000:
         print(f"  [WARNING] Total size ({total_chars} chars) is large. "
               f"Consider removing less relevant summaries from docs/summaries/.")
-    print(f"  Summaries location: docs/summaries/")
-    print(f"  --show-summaries  View full content")
-    print(f"  --resummarize     Force re-summarize all papers\n")
+    print("  Summaries location: docs/summaries/")
+    print("  --show-summaries  View full content")
+    print("  --resummarize     Force re-summarize all papers\n")
 
     if "--show-summaries" in sys.argv:
         print("=" * 60)
@@ -1265,7 +1265,7 @@ def run_parallel_sessions(n=3):
 
     print(f"\n{'=' * 50}")
     print(f"ALL {n} SESSIONS COMPLETE")
-    print(f"Check sessions/ folder for transcripts.")
+    print("Check sessions/ folder for transcripts.")
     print(f"{'=' * 50}")
     return results
 

@@ -10,11 +10,9 @@ Then open http://localhost:7860 in your browser.
 from __future__ import annotations
 
 import os
-import json
 import threading
 import queue
 import time
-from datetime import datetime
 
 import gradio as gr
 
