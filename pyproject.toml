@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paper-brainstorm-crew"
+version = "0.1.0"
+description = "Multi-agent AutoGen meeting that pressures a paper idea before you lock it."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Yuhui Wang", email = "wangyuhui030410@gmail.com"}]
+dependencies = [
+    "pyautogen>=0.2.30,<0.3",
+    "anthropic>=0.40.0,<1",
+    "python-dotenv>=1.0.0",
+    "pypdf>=4.0.0",
+    "gradio>=5.0.0,<6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "ruff>=0.8",
+]
+
+[tool.setuptools]
+py-modules = ["brainstorm", "ui"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    "ignore:flaml.automl is not available:UserWarning",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+# Catch undefined names, bad syntax, and unused imports. The agent
+# prompts are prose; don't fail CI on line length.
+select = ["E4", "E7", "E9", "F"]
