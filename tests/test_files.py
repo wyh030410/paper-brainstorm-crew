@@ -85,3 +85,11 @@ def test_clip_paper_text_marks_the_cut():
     assert bs.clip_paper_text("short", limit=30) == "short"
     with pytest.raises(ValueError):
         bs.clip_paper_text("x", limit=0)
+
+
+def test_slug_drops_newlines_and_caps_length():
+    assert bs.slugify_title("Hello\nWorld") == "helloworld"
+    assert bs.slugify_title("Quantized VLA") == "quantized-vla"
+    long = bs.slugify_title("word " * 40)
+    assert len(long) <= bs.SLUG_MAX_LEN
+    assert "\n" not in long
