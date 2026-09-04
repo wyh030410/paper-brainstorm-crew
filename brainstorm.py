@@ -1054,6 +1054,8 @@ def save_proposal(
     content: Annotated[str, "The full proposal content in Markdown"],
 ) -> str:
     """Save the proposal to proposals/<title>.md"""
+    if not isinstance(content, str):
+        return "Refusing to save: proposal content must be a string."
     filepath = proposal_path_for(title)
     write_text_atomic(filepath, content)
     return f"Proposal saved to {filepath}"
@@ -1104,6 +1106,8 @@ def save_related_work(
     content: Annotated[str, "The Related Work section in Markdown"],
 ) -> str:
     """Save the related work draft to proposals/<title>-related-work.md"""
+    if not isinstance(content, str):
+        return "Refusing to save: proposal content must be a string."
     filepath = proposal_path_for(title, related_work=True)
     write_text_atomic(filepath, content)
     return f"Related work saved to {filepath}"
