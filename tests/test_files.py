@@ -93,3 +93,13 @@ def test_slug_drops_newlines_and_caps_length():
     long = bs.slugify_title("word " * 40)
     assert len(long) <= bs.SLUG_MAX_LEN
     assert "\n" not in long
+
+
+def test_non_text_proposal_is_not_written(monkeypatch, tmp_path):
+    monkeypatch.setattr(bs, "PROPOSALS_DIR", str(tmp_path))
+    message = bs.save_proposal("Quantized VLA", None)
+    assert "must be a string" in message
+    assert list(tmp_path.iterdir()) == []
+    message = bs.save_related_work("Quantized VLA", ["not", "text"])
+    assert "must be a string" in message
+    assert list(tmp_path.iterdir()) == []
