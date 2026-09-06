@@ -771,6 +771,42 @@ if __name__ == "__main__" and ("--help" in sys.argv[1:] or "-h" in sys.argv[1:])
     print(cli_usage(), end="")
     raise SystemExit(0)
 
+
+_KNOWN_FLAGS = {"--help", "-h", "--show-summaries", "--resummarize", "--parallel"}
+
+
+def unknown_cli_args(argv: list[str]) -> list[str]:
+    """Flags this program does not understand.
+
+    ``--parallel 3`` consumes the number. ``--parallel --resummarize``
+    does not treat the second flag as a count.
+    """
+    args = list(argv[1:])
+    unknown: list[str] = []
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg in _KNOWN_FLAGS:
+            if (
+                arg == "--parallel"
+                and index + 1 < len(args)
+                and not str(args[index + 1]).startswith("-")
+            ):
+                index += 2
+                continue
+            index += 1
+            continue
+        unknown.append(str(arg))
+        index += 1
+    return unknown
+
+
+if __name__ == "__main__":
+    _unknown = unknown_cli_args(sys.argv)
+    if _unknown:
+        joined = " ".join(_unknown)
+        raise SystemExit(f"Unknown arguments: {joined}\n\n{cli_usage()}")
+
 # AutoGen builds the Anthropic client inside AssistantAgent(). Without a
 # key that raises ValueError deep inside the library, after PDF
 # startup has already run. Stop with one sentence instead.
