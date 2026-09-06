@@ -53,3 +53,20 @@ def test_cli_without_api_key_exits_before_the_chat(tmp_path):
     assert completed.returncode != 0
     assert "ANTHROPIC_API_KEY is not set" in completed.stderr
     assert "Traceback" not in completed.stderr
+
+
+def test_help_exits_without_an_api_key(tmp_path):
+    env = os.environ.copy()
+    env.pop("ANTHROPIC_API_KEY", None)
+    completed = subprocess.run(
+        [sys.executable, str(ROOT / "brainstorm.py"), "--help"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert completed.returncode == 0
+    assert "--parallel" in completed.stdout
+    assert "--resummarize" in completed.stdout
+    assert "Traceback" not in completed.stderr
