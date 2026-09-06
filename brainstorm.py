@@ -747,6 +747,30 @@ _MISSING_KEY_MESSAGE = (
     "ANTHROPIC_API_KEY is not set. Copy .env.example to .env and add your key."
 )
 
+
+def cli_usage() -> str:
+    """Help text. Printed by --help before any API key is required."""
+    return (
+        "Paper Brainstorm Crew\n"
+        "\n"
+        "Usage:\n"
+        "  python brainstorm.py\n"
+        "  python brainstorm.py --help\n"
+        "  python brainstorm.py --show-summaries\n"
+        "  python brainstorm.py --resummarize\n"
+        "  python brainstorm.py --parallel [N]\n"
+        "\n"
+        "  --parallel N       Run N sessions back to back (1-5, default 3).\n"
+        "  --show-summaries   Print docs/summaries, then start the meeting.\n"
+        "  --resummarize      Rebuild every PDF summary before the meeting.\n"
+        "  --help             Show this text and exit. No API key required.\n"
+    )
+
+
+if __name__ == "__main__" and ("--help" in sys.argv[1:] or "-h" in sys.argv[1:]):
+    print(cli_usage(), end="")
+    raise SystemExit(0)
+
 # AutoGen builds the Anthropic client inside AssistantAgent(). Without a
 # key that raises ValueError deep inside the library, after PDF
 # startup has already run. Stop with one sentence instead.
