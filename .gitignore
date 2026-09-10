@@ -9,3 +9,9 @@ proposals/
 .paper_cache.json
 docs/*.pdf
 memory.json
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
