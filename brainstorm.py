@@ -1365,24 +1365,40 @@ def run_single_session(prompt=None, session_id=None):
     return groupchat.messages
 
 
+_PARALLEL_FOCI = (
+    None,
+    "QUANTIZATION + LORA co-design",
+    "INFERENCE SCHEDULING for real-time VLA",
+    "TRAINING EFFICIENCY (data, compute, time)",
+    "EVALUATION: what result on LIBERO would falsify the idea",
+)
+
+
+def parallel_prompts(n: int, base: str | None = None) -> list[str]:
+    """Return ``n`` opening prompts. The first is the base prompt.
+
+    ``--parallel 5`` used to slice a four-item list and silently drop a session.
+    """
+    if n < 0:
+        raise ValueError("n must be >= 0")
+    source = INITIAL_PROMPT if base is None else base
+    needle = "Let's start. Senior Explorer, propose your first idea"
+    prompts: list[str] = []
+    for index in range(n):
+        focus = _PARALLEL_FOCI[index] if index < len(_PARALLEL_FOCI) else _PARALLEL_FOCI[-1]
+        if focus is None:
+            prompts.append(source)
+        else:
+            prompts.append(source.replace(
+                needle,
+                f"Let's start. Senior Explorer, focus on {focus}",
+            ))
+    return prompts
+
+
 def run_parallel_sessions(n=3):
     """并行运行多个 brainstorm session，使用不同的起始角度。"""
-    # 不同角度的 prompt 变体
-    angle_prompts = [
-        INITIAL_PROMPT,  # 原始 prompt
-        INITIAL_PROMPT.replace(
-            "Let's start. Senior Explorer, propose your first idea",
-            "Let's start. Senior Explorer, focus on QUANTIZATION + LORA co-design"
-        ),
-        INITIAL_PROMPT.replace(
-            "Let's start. Senior Explorer, propose your first idea",
-            "Let's start. Senior Explorer, focus on INFERENCE SCHEDULING for real-time VLA"
-        ),
-        INITIAL_PROMPT.replace(
-            "Let's start. Senior Explorer, propose your first idea",
-            "Let's start. Senior Explorer, focus on TRAINING EFFICIENCY (data, compute, time)"
-        ),
-    ][:n]
+    angle_prompts = parallel_prompts(n)
 
     print(f"\n{'=' * 50}")
     print(f"PARALLEL BRAINSTORM — {n} sessions")
