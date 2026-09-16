@@ -70,3 +70,25 @@ def test_help_exits_without_an_api_key(tmp_path):
     assert "--parallel" in completed.stdout
     assert "--resummarize" in completed.stdout
     assert "Traceback" not in completed.stderr
+
+
+def test_unknown_flag_does_not_start_a_session(tmp_path):
+    env = os.environ.copy()
+    env.pop("ANTHROPIC_API_KEY", None)
+    completed = subprocess.run(
+        [sys.executable, str(ROOT / "brainstorm.py"), "--not-a-flag"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert completed.returncode != 0
+    assert "Unknown arguments: --not-a-flag" in completed.stderr
+    assert "Traceback" not in completed.stderr
+
+
+def test_parallel_number_is_not_an_unknown_flag():
+    assert bs.unknown_cli_args(["brainstorm.py", "--parallel", "3"]) == []
+    assert bs.unknown_cli_args(["brainstorm.py", "--parallel", "--resummarize"]) == []
+    assert bs.unknown_cli_args(["brainstorm.py", "extra"]) == ["extra"]
