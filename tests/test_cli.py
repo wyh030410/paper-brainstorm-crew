@@ -92,3 +92,13 @@ def test_parallel_number_is_not_an_unknown_flag():
     assert bs.unknown_cli_args(["brainstorm.py", "--parallel", "3"]) == []
     assert bs.unknown_cli_args(["brainstorm.py", "--parallel", "--resummarize"]) == []
     assert bs.unknown_cli_args(["brainstorm.py", "extra"]) == ["extra"]
+
+
+def test_parallel_prompts_cover_five_angles():
+    prompts = bs.parallel_prompts(5)
+    assert len(prompts) == 5
+    assert len(set(prompts)) == 5
+    assert prompts[0] == bs.INITIAL_PROMPT
+    assert "falsify" in prompts[4]
+    assert bs.parallel_prompts(1) == [bs.INITIAL_PROMPT]
+    assert bs.parallel_prompts(0) == []
