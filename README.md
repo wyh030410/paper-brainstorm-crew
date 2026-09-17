@@ -81,7 +81,47 @@ cp .env.example .env
 python brainstorm.py
 ```
 
-会话是交互式的——每轮 AI 讨论后，会停下来让你输入引导，按回车继续即可。
+会话是交互式的——每轮 AI 讨论后，会停下来让你输入引导，按回车继续即可。需要 Python 3.10 或更新版本。
+
+---
+
+## 一次会话长什么样
+
+下面不是某次真实 API 账单，而是讨论收敛之后 transcript 里应出现的形状。`sessions/YYYYMMDD-HHMM.md` 会把每条发言按 agent 名记下来；出现 `IDEA LOCKED` 时，文件末尾再摘一节。
+
+```markdown
+## senior_explorer
+
+## IDEA LOCKED: Quantize the action expert, not the whole VLA
+
+**Pitch:** Keep the VLM frozen and quantize only the action expert, so a 7B VLA still fits a 4090 without pretending post-training quantization is a new algorithm.
+
+**Core technical contribution:**
+- Which blocks survive W4, measured on LIBERO rather than on a language benchmark
+- A calibration set drawn from robot trajectories, not from generic text
+
+**Target venue:** CoRL — the claim is about the policy, not a new quantizer
+
+## LOCKED IDEAS
+
+## Locked Idea 1
+...the same block, copied out so you can find it without scrolling the whole meeting
+```
+
+费用估算打在终端，不写进这篇 markdown。数字按「4 个字符大约 1 个 token」粗算：
+
+```
+==================================================
+SESSION COST ESTIMATE
+==================================================
+  Rounds:        25
+  Input tokens:  ~120,000
+  Output tokens: ~15,000
+  Model:         claude-opus-4-5
+  Est. cost:     $2.9250
+==================================================
+  (Rough estimate — actual cost may vary)
+```
 
 ---
 
