@@ -1396,6 +1396,32 @@ def parallel_prompts(n: int, base: str | None = None) -> list[str]:
     return prompts
 
 
+class AutonomousTurn:
+    """Run a user proxy without stdin, then restore the previous mode.
+
+    ``run_parallel_sessions`` used to leave ``human_input_mode`` at NEVER,
+    so a later interactive call in the same process never asked the user.
+    """
+
+    def __init__(self, proxy: object, replies: int = 40) -> None:
+        self.proxy = proxy
+        self.replies = replies
+        self._mode: str | None = None
+        self._old_replies: int | None = None
+
+    def __enter__(self) -> object:
+        self._mode = self.proxy.human_input_mode
+        self._old_replies = self.proxy.max_consecutive_auto_reply
+        self.proxy.human_input_mode = "NEVER"
+        self.proxy.max_consecutive_auto_reply = self.replies
+        return self.proxy
+
+    def __exit__(self, exc_type, exc, tb) -> bool:
+        self.proxy.human_input_mode = self._mode
+        self.proxy.max_consecutive_auto_reply = self._old_replies
+        return False
+
+
 def run_parallel_sessions(n=3):
     """并行运行多个 brainstorm session，使用不同的起始角度。"""
     angle_prompts = parallel_prompts(n)
@@ -1404,19 +1430,16 @@ def run_parallel_sessions(n=3):
     print(f"PARALLEL BRAINSTORM — {n} sessions")
     print(f"{'=' * 50}")
     print("NOTE: Parallel mode runs sessions WITHOUT human input.")
-    print("      Set human_input_mode='NEVER' for autonomous runs.\n")
-
-    # 并行模式必须关掉人类输入
-    user.human_input_mode = "NEVER"
-    user.max_consecutive_auto_reply = 40
+    print("      The interactive mode is restored when the runs finish.\n")
 
     results = []
-    for i, prompt in enumerate(angle_prompts, 1):
-        print(f"\n--- Starting Session {i}/{n} ---")
-        # 重置 groupchat
-        groupchat.messages.clear()
-        msgs = run_single_session(prompt=prompt, session_id=i)
-        results.append(msgs)
+    with AutonomousTurn(user):
+        for i, prompt in enumerate(angle_prompts, 1):
+            print(f"\n--- Starting Session {i}/{n} ---")
+            # 重置 groupchat
+            groupchat.messages.clear()
+            msgs = run_single_session(prompt=prompt, session_id=i)
+            results.append(msgs)
 
     print(f"\n{'=' * 50}")
     print(f"ALL {n} SESSIONS COMPLETE")
