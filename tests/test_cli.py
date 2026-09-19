@@ -102,3 +102,13 @@ def test_parallel_prompts_cover_five_angles():
     assert "falsify" in prompts[4]
     assert bs.parallel_prompts(1) == [bs.INITIAL_PROMPT]
     assert bs.parallel_prompts(0) == []
+
+
+def test_autonomous_turn_restores_human_input():
+    original = bs.user.human_input_mode
+    replies = bs.user.max_consecutive_auto_reply
+    with bs.AutonomousTurn(bs.user):
+        assert bs.user.human_input_mode == "NEVER"
+        assert bs.user.max_consecutive_auto_reply == 40
+    assert bs.user.human_input_mode == original
+    assert bs.user.max_consecutive_auto_reply == replies
