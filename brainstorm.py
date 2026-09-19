@@ -110,6 +110,8 @@ def prices_for_model(model: str) -> dict[str, float]:
     ``gpt-4o-mini`` does not inherit ``gpt-4o``. Unknown models keep the
     previous fallback: Claude Opus pricing.
     """
+    if not isinstance(model, str):
+        return PRICING["claude-opus-4-5"]
     if model in PRICING:
         return PRICING[model]
     for name, prices in sorted(PRICING.items(), key=lambda item: len(item[0]), reverse=True):
