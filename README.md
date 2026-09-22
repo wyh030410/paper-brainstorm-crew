@@ -247,19 +247,21 @@ SESSION COST ESTIMATE
 
 ---
 
-### 7. 多轮并行 Brainstorm
+### 7. 多轮 Brainstorm（`--parallel`）
 
-用不同的切入角度同时跑多个 session，比较哪个方向更好：
+用不同的切入角度各跑一轮，比较哪个方向更好。这几轮是**按顺序**跑的，不是同时开多个进程：agent 共用一个 group chat，真并行会把同一份 `messages` 写乱。
 
 ```bash
 # 跑 3 个 session，每个角度不同（自动模式，无需人工输入）
 python brainstorm.py --parallel 3
 ```
 
+`--parallel` 后面不跟数字时默认 3，数字会被限制在 1 到 5。只写 `--parallel --resummarize` 不会再在 `int()` 里崩掉。
+
 - Session 1: 默认 prompt
 - Session 2: 聚焦 quantization + LoRA co-design
 - Session 3: 聚焦 inference scheduling for real-time VLA
-- 每个 session 都有独立的 transcript 保存到 `sessions/`
+- 每个 session 的 transcript 写到 `sessions/`。同一分钟里结束的两轮会分成 `YYYYMMDD-HHMM.md` 和 `YYYYMMDD-HHMM-2.md`，不再互相覆盖
 
 ---
 
