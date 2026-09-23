@@ -75,3 +75,9 @@ def test_list_content_is_counted_as_text_not_as_a_crash():
         {"content": [{"type": "text", "text": "abcd" * 10}]},
     ])
     assert tracker.total_output_tokens == len("abcd" * 10) // 4
+
+
+def test_non_string_model_uses_opus_prices():
+    tracker = bs.CostTracker()
+    tracker.update_from_messages([{"content": "x" * 400}])
+    assert tracker.get_cost(None) == tracker.get_cost("claude-opus-4-5")
