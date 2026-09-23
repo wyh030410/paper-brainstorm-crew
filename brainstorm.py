@@ -124,6 +124,27 @@ def prices_for_model(model: str) -> dict[str, float]:
     return PRICING["claude-opus-4-5"]
 
 
+def model_price_is_fallback(model: str) -> bool:
+    """True when ``model`` is not a known id and not a dated snapshot of one."""
+    if not isinstance(model, str) or not model:
+        return True
+    if model in PRICING:
+        return False
+    return not _is_dated_snapshot(model)
+
+
+def _is_dated_snapshot(model: str) -> bool:
+    if not isinstance(model, str):
+        return False
+    for name in PRICING:
+        prefix = name + "-"
+        if model.startswith(prefix):
+            suffix = model[len(prefix):]
+            if len(suffix) == 8 and suffix.isdigit():
+                return True
+    return False
+
+
 class CostTracker:
     """追踪 session 的 token 消耗和费用。"""
 
@@ -177,6 +198,8 @@ class CostTracker:
         print(f"  Output tokens: ~{self.total_output_tokens:,}")
         print(f"  Model:         {model}")
         print(f"  Est. cost:     ${cost:.4f}")
+        if model_price_is_fallback(model):
+            print("  Note: unknown model id, priced as claude-opus-4-5")
         print(f"{'=' * 50}")
         print("  (Rough estimate — actual cost may vary)")
 
