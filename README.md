@@ -325,6 +325,27 @@ claude  # 在项目目录里启动 Claude Code
 
 ---
 
+## 开发
+
+```bash
+pip install -r requirements.txt
+pip install pytest ruff
+ruff check brainstorm.py ui.py tests
+pytest
+```
+
+GitHub Actions 在 push 和 pull request 上跑同样的 lint 和测试。
+
+`requirements.txt` 的上界是故意的，不要为了“装最新”删掉：
+
+- `pyautogen` 停在 0.2。0.3 起换成了另一套 API，现在的 0.10 只是 `autogen-agentchat` 的代理，没有 `GroupChat`。
+- `anthropic` 停在 1.0 之前。pyautogen 0.2 会 `import anthropic.types.Completion`，1.0 把这个名字删了，agent 在 import 阶段就建不起来。
+- `gradio` 停在 6 之前。`ui.py` 把 `theme` 和 `css` 传给 `gr.Blocks`，Gradio 6 把这两个参数挪到了 `launch()`。
+
+可选的 Semantic Scholar key 和 PDF 摘要模型写在 `.env.example` 里。不填 key 时文献搜索仍走公开 API。
+
+---
+
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
