@@ -320,17 +320,25 @@ def get_memory_context() -> str:
 
     lines = ["\n\n--- CROSS-SESSION MEMORY ---"]
 
-    if memory["locked_ideas"]:
-        lines.append(f"\nPreviously LOCKED ideas ({len(memory['locked_ideas'])}):")
-        for i, idea in enumerate(memory["locked_ideas"], 1):
-            # 只取前几行。旧文件里偶发非字符串，不要让 startup 崩掉。
-            preview = _message_text(idea).strip().split("\n")[0][:150]
+    locked_previews = []
+    for idea in memory["locked_ideas"]:
+        preview = _message_text(idea).strip().split("\n")[0][:150]
+        if preview:
+            locked_previews.append(preview)
+    if locked_previews:
+        lines.append(f"\nPreviously LOCKED ideas ({len(locked_previews)}):")
+        for i, preview in enumerate(locked_previews, 1):
             lines.append(f"  {i}. {preview}")
 
-    if memory["rejected_directions"]:
+    rejected = []
+    for direction in memory["rejected_directions"][-5:]:
+        text = _message_text(direction).strip()
+        if text:
+            rejected.append(text)
+    if rejected:
         lines.append("\nPreviously REJECTED directions (avoid repeating):")
-        for direction in memory["rejected_directions"][-5:]:  # 只显示最近 5 个
-            lines.append(f"  - {_message_text(direction)}")
+        for text in rejected:
+            lines.append(f"  - {text}")
 
     if memory["sessions"] and isinstance(memory["sessions"][-1], dict):
         last = memory["sessions"][-1]
