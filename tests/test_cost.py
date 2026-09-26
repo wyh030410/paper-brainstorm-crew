@@ -81,3 +81,13 @@ def test_non_string_model_uses_opus_prices():
     tracker = bs.CostTracker()
     tracker.update_from_messages([{"content": "x" * 400}])
     assert tracker.get_cost(None) == tracker.get_cost("claude-opus-4-5")
+
+
+def test_summary_names_the_opus_fallback(capsys):
+    tracker = bs.CostTracker()
+    tracker.update_from_messages([{"content": "hello"}])
+    tracker.print_summary("gpt-4o-mini")
+    assert "priced as claude-opus-4-5" in capsys.readouterr().out
+    tracker.print_summary("claude-sonnet-4-5")
+    assert "priced as" not in capsys.readouterr().out
+    assert bs.model_price_is_fallback("claude-sonnet-4-5-20250929") is False
