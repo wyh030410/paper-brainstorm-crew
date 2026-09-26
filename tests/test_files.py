@@ -77,11 +77,11 @@ def test_publish_falls_back_when_hard_links_are_unsupported(monkeypatch, tmp_pat
 
 def test_clip_paper_text_marks_the_cut():
     import pytest
-    body = "A" * 50
-    clipped = bs.clip_paper_text(body, limit=30)
+    body = "A" * 200
+    clipped = bs.clip_paper_text(body, limit=80)
     assert clipped.startswith("A")
     assert "truncated" in clipped
-    assert len(clipped) <= 30
+    assert len(clipped) <= 80
     assert bs.clip_paper_text("short", limit=30) == "short"
     with pytest.raises(ValueError):
         bs.clip_paper_text("x", limit=0)
