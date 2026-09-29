@@ -38,17 +38,23 @@ wants real *brainstorming* (multi-turn agent-to-agent debate), not a fixed
 pipeline. AutoGen's `GroupChat` lets agents speak in any order based on
 context, which mirrors how real lab meetings work.
 
-### 2.2 Agents (6 total)
+### 2.2 Agents
 
-| Agent              | Role                              | Key trait                            |
-| ------------------ | --------------------------------- | ------------------------------------ |
-| `researcher_you`   | The human user (HITL)             | Steers the discussion any time       |
-| `senior_explorer`  | Proposes & iterates ideas         | Specific, bold, NOT a list-maker     |
-| `literature_expert`| Novelty check against 2024-2026   | Cites real papers; refuses to fabricate |
-| `harsh_critic`     | CVPR/NeurIPS reviewer simulator   | 1-2 sharp questions, not 10          |
-| `practical_mentor` | Feasibility advisor               | Aware of 1x4090 + 4-6 month budget   |
-| `venue_expert`     | Venue selection & framing         | Knows each venue's culture           |
-| `manager`          | Meeting chair (group chat manager)| Controls flow, avoids dead-ends      |
+The meeting is the original six voices plus two writers that only
+speak after "IDEA LOCKED". `manager` is the group chat manager, not
+an extra debater.
+
+| Agent                  | Role                              | Key trait                            |
+| ---------------------- | --------------------------------- | ------------------------------------ |
+| `researcher_you`       | The human user (HITL)             | Steers the discussion any time       |
+| `senior_explorer`      | Proposes & iterates ideas         | Specific, bold, NOT a list-maker     |
+| `literature_expert`    | Novelty check against 2024-2026   | Cites real papers; refuses to fabricate |
+| `harsh_critic`         | CVPR/NeurIPS reviewer simulator   | 1-2 sharp questions, not 10          |
+| `practical_mentor`     | Feasibility advisor               | Aware of 1x4090 + 4-6 month budget   |
+| `venue_expert`         | Venue selection & framing         | Knows each venue's culture           |
+| `proposal_writer`      | 1-page proposal after lock        | Calls `save_proposal`                |
+| `related_work_drafter` | Related Work after the proposal   | Cites only papers the meeting named  |
+| `manager`              | Meeting chair (group chat manager)| Controls flow, avoids dead-ends      |
 
 ### 2.3 Discussion Flow (designed, not hard-coded)
 
@@ -75,9 +81,14 @@ is `"auto"` so the LLM picks the next speaker.
 ```
 paper_brainstorm_crew/
 ├── brainstorm.py          # Main entry point — agents + group chat
-├── requirements.txt       # Pinned deps
+├── ui.py                  # Gradio UI over the same agents
+├── requirements.txt       # Install bounds (pyautogen stays on 0.2)
+├── pyproject.toml         # Metadata plus pytest/ruff config
 ├── .env.example           # Template for API keys
 ├── .env                   # (you create this; gitignored)
+├── tests/                 # Unit tests; no network, no real API calls
+├── .github/workflows/ci.yml
+├── LICENSE
 ├── README.md              # User-facing quick start
 └── CLAUDE.md              # ← this file
 ```
@@ -176,7 +187,12 @@ AutoGen has split into multiple packages:
 
 **Do NOT upgrade past 0.2.x without rewriting agents.** The 0.4 API
 replaces `AssistantAgent`/`GroupChat` with a message-passing model.
-Pin in `requirements.txt`.
+`requirements.txt` caps this at `pyautogen>=0.2.30,<0.3`. An unpinned
+install currently resolves to 0.10, which is only a proxy package.
+
+`anthropic` is capped at `<1` because pyautogen 0.2 imports
+`anthropic.types.Completion`, removed in anthropic 1.0. `gradio` is
+capped at `<6` because `ui.py` passes `theme` and `css` to `gr.Blocks`.
 
 ### 7.2 Anthropic API in AutoGen
 
