@@ -29,6 +29,10 @@ py-modules = ["brainstorm", "ui"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# pytest 9 imports test modules without putting the repo root on sys.path,
+# so `import brainstorm` failed in CI (`pytest`) even though
+# `python -m pytest` worked locally.
+pythonpath = ["."]
 addopts = "-q"
 filterwarnings = [
     "ignore:flaml.automl is not available:UserWarning",
