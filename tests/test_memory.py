@@ -92,3 +92,18 @@ def test_unreadable_summary_is_skipped(monkeypatch, tmp_path, capsys):
     assert "A real summary." in text
     assert "bad.md" not in text
     assert "Skipping bad.md" in capsys.readouterr().out
+
+
+def test_blank_memory_entries_are_omitted(monkeypatch, tmp_path):
+    path = tmp_path / "memory.json"
+    path.write_text(
+        '{"sessions": [], "locked_ideas": ["\n", "IDEA LOCKED: keep the action expert"], '
+        '"rejected_directions": ["  ", "do not repeat this direction"]}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(bs, "MEMORY_FILE", str(path))
+    text = bs.get_memory_context()
+    assert "keep the action expert" in text
+    assert "do not repeat this direction" in text
+    assert "\n  - \n" not in text
+    assert "\n  -  \n" not in text
