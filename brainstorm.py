@@ -444,6 +444,20 @@ def _get_summary_path(pdf_filename: str) -> str:
     return os.path.join(SUMMARIES_DIR, f"{name}.md")
 
 
+def pdf_upload_name(original: str) -> str | None:
+    """Return a single PDF file name, or None if it should not be stored.
+
+    The upload widget is supposed to allow only PDFs. A crafted name still
+    has to be a basename ending in .pdf with no control characters.
+    """
+    name = os.path.basename(str(original or ""))
+    if name in {"", ".", ".."} or not name.lower().endswith(".pdf"):
+        return None
+    if any(ord(ch) < 32 for ch in name):
+        return None
+    return name
+
+
 def publish_new_file(source_path: str, dest: str) -> None:
     """Copy ``source_path`` to ``dest`` and leave an existing dest untouched.
 
