@@ -216,6 +216,9 @@ cost_tracker = CostTracker()
 #   - 锁定的 idea
 
 MEMORY_FILE = os.path.join(os.path.dirname(__file__), "memory.json")
+MEMORY_SESSION_CAP = 20
+MEMORY_REJECTED_CAP = 30
+MEMORY_LOCKED_CAP = 10
 
 
 def _empty_memory() -> dict:
@@ -304,9 +307,9 @@ def update_memory_from_session(messages):
 
     memory["sessions"].append(session_record)
     # 只保留最近 20 个 session 记录，防止文件无限增长
-    memory["sessions"] = memory["sessions"][-20:]
-    memory["rejected_directions"] = memory["rejected_directions"][-30:]
-    memory["locked_ideas"] = memory["locked_ideas"][-10:]
+    memory["sessions"] = memory["sessions"][-MEMORY_SESSION_CAP:]
+    memory["rejected_directions"] = memory["rejected_directions"][-MEMORY_REJECTED_CAP:]
+    memory["locked_ideas"] = memory["locked_ideas"][-MEMORY_LOCKED_CAP:]
 
     save_memory(memory)
     print(f"[Memory] Session memory updated → {MEMORY_FILE}")
