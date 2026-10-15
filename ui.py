@@ -234,9 +234,9 @@ def upload_pdf(files):
     root = os.path.abspath(bs.DOCS_DIR)
     results = []
     for f in files:
-        filename = os.path.basename(str(f))
-        if filename in {"", ".", ".."}:
-            results.append(f"- {filename}：文件名无效")
+        filename = bs.pdf_upload_name(f)
+        if filename is None:
+            results.append(f"- {os.path.basename(str(f))}：文件名无效")
             continue
         dest = os.path.abspath(os.path.join(root, filename))
         try:
