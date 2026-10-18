@@ -103,3 +103,10 @@ def test_non_text_proposal_is_not_written(monkeypatch, tmp_path):
     message = bs.save_related_work("Quantized VLA", ["not", "text"])
     assert "must be a string" in message
     assert list(tmp_path.iterdir()) == []
+
+
+def test_pdf_upload_name_rejects_non_pdfs():
+    assert bs.pdf_upload_name("papers/QuantVLA.pdf") == "QuantVLA.pdf"
+    assert bs.pdf_upload_name("notes.txt") is None
+    assert bs.pdf_upload_name("..") is None
+    assert bs.pdf_upload_name("bad\nname.pdf") is None
