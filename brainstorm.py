@@ -154,7 +154,7 @@ class CostTracker:
         self.total_cost = 0.0
         self.rounds = 0
 
-    def update_from_messages(self, messages):
+    def update_from_messages(self, messages: list) -> None:
         """从这份 transcript 重新估算 token 用量。
 
         粗略估算: 1 token ≈ 4 个英文字符。输入按「该条消息之前的上下文」计。
@@ -187,7 +187,7 @@ class CostTracker:
         output_cost = (self.total_output_tokens / 1_000_000) * prices["output"]
         return input_cost + output_cost
 
-    def print_summary(self, model: str = "claude-opus-4-5"):
+    def print_summary(self, model: str = "claude-opus-4-5") -> None:
         """打印费用摘要。"""
         cost = self.get_cost(model)
         print(f"\n{'=' * 50}")
