@@ -1388,7 +1388,7 @@ def parse_parallel_count(argv: list[str] | None = None) -> int | None:
     return max(1, min(5, count))
 
 
-def run_single_session(prompt=None, session_id=None):
+def run_single_session(prompt: str | None = None, session_id: int | None = None) -> list:
     """运行一次 brainstorm session。"""
     problem = missing_llm_credentials()
     if problem:
@@ -1472,7 +1472,7 @@ class AutonomousTurn:
         return False
 
 
-def run_parallel_sessions(n=3):
+def run_parallel_sessions(n: int = 3) -> list:
     """并行运行多个 brainstorm session，使用不同的起始角度。"""
     angle_prompts = parallel_prompts(n)
 
