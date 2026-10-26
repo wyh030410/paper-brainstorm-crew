@@ -263,7 +263,7 @@ def save_memory(memory: dict) -> None:
     write_text_atomic(MEMORY_FILE, payload)
 
 
-def update_memory_from_session(messages):
+def update_memory_from_session(messages: list) -> None:
     """从本次对话中提取关键信息并更新记忆。"""
     memory = load_memory()
 
