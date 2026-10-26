@@ -488,7 +488,7 @@ def publish_new_file(source_path: str, dest: str) -> None:
             os.unlink(temp_path)
 
 
-def _process_new_pdfs(*, force=False):
+def _process_new_pdfs(*, force: bool = False) -> None:
     """扫描 docs/ 里的 PDF，没有对应摘要的就用 AI 总结并保存。"""
     if not os.path.isdir(DOCS_DIR):
         return
