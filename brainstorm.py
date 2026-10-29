@@ -264,7 +264,11 @@ def save_memory(memory: dict) -> None:
 
 
 def update_memory_from_session(messages: list) -> None:
-    """从本次对话中提取关键信息并更新记忆。"""
+    """Record locked ideas, rejected directions, and a short session summary.
+
+    Critic messages are paired with the explorer turn that precedes them
+    by index. Identical critic text must not all point at the first idea.
+    """
     memory = load_memory()
 
     session_record = {
