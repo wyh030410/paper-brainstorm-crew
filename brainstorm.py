@@ -1477,7 +1477,11 @@ class AutonomousTurn:
 
 
 def run_parallel_sessions(n: int = 3) -> list:
-    """并行运行多个 brainstorm session，使用不同的起始角度。"""
+    """Run ``n`` meetings one after another, each with a different opening.
+
+    They share one group chat, so they cannot run at the same time.
+    Human input is turned off for the duration and restored afterward.
+    """
     angle_prompts = parallel_prompts(n)
 
     print(f"\n{'=' * 50}")
