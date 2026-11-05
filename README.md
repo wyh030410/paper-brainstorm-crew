@@ -325,6 +325,18 @@ claude  # 在项目目录里启动 Claude Code
 
 ---
 
+## 排错
+
+启动时如果看到 `ANTHROPIC_API_KEY is not set`，先 `cp .env.example .env` 再填 key。`--help` 不需要 key。
+
+`pip install` 不要改掉 `requirements.txt` 里的上界。`pyautogen` 0.10 没有 `GroupChat`，`anthropic` 1.0 删了 `Completion`，Gradio 6 把 `theme` 从 `gr.Blocks` 挪走了。
+
+文献搜索返回 `[Search failed: HTTP 429]` 时，可以在 `.env` 里加 `SEMANTIC_SCHOLAR_API_KEY`。匿名请求会退避重试，但配额仍然更紧。
+
+`--not-a-real-flag` 会直接退出并打印用法，不会把这次拼写错误当成一场组会。
+
+---
+
 ## 开发
 
 ```bash
