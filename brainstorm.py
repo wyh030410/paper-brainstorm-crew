@@ -555,7 +555,11 @@ def _process_new_pdfs(*, force: bool = False) -> None:
 
 
 def load_reference_papers() -> str:
-    """从 docs/summaries/ 读取所有 .md 摘要文件，拼接为知识库。"""
+    """Read docs/summaries into the literature expert's knowledge block.
+
+    A file that cannot be decoded is skipped with a warning. The rest of
+    the library still loads.
+    """
     if not os.path.isdir(SUMMARIES_DIR):
         return ""
 
