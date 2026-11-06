@@ -283,7 +283,11 @@ python brainstorm.py --parallel 3
 paper_brainstorm_crew/
 ├── brainstorm.py          # 主程序：8 个 agent + 群聊 + 工具
 ├── ui.py                  # Gradio Web UI
-├── requirements.txt       # 依赖
+├── tests/                 # pytest，不访问网络
+├── pyproject.toml         # 元数据和 pytest/ruff 配置
+├── requirements.txt       # 依赖上界（pyautogen 停在 0.2）
+├── .github/workflows/ci.yml
+├── LICENSE
 ├── .env.example           # API key 模板
 ├── .env                   # 你的 API key（gitignored）
 ├── docs/                  # 论文 PDF + AI 摘要
