@@ -309,7 +309,8 @@ paper_brainstorm_crew/
 | `python brainstorm.py` | 启动终端交互式 brainstorm |
 | `python brainstorm.py --show-summaries` | 启动时打印所有论文摘要的完整内容 |
 | `python brainstorm.py --resummarize` | 重新生成 PDF 对应的摘要，成功后替换旧版本 |
-| `python brainstorm.py --parallel N` | 并行跑 N 个 session（1-5），自动模式无需人工输入 |
+| `python brainstorm.py --parallel N` | 按顺序跑 N 个 session（1-5，默认 3），自动模式无需人工输入 |
+| `python brainstorm.py --help` | 打印用法后退出，不需要 API key |
 | `python ui.py` | 启动 Gradio Web UI（http://localhost:7860） |
 
 ---
