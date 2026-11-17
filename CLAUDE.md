@@ -128,6 +128,8 @@ All in `brainstorm.py`:
 | `max_round` (default 40)          | `GroupChat(...)`    | Hard cap on total turns               |
 | `human_input_mode` (default ALWAYS) | `user = UserProxy…` | `NEVER` for fully autonomous runs    |
 | `INITIAL_PROMPT`                  | bottom of file      | The opening message; edit to refocus  |
+| `PAPER_TEXT_CHAR_LIMIT`           | env or constant     | Max characters of one PDF sent to the summarizer |
+| `--help` / unknown flags          | startup, before the API key check | Usage text, or exit without starting a meeting |
 
 ---
 
