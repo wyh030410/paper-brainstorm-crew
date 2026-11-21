@@ -46,3 +46,11 @@ def test_export_renders_block_content_and_extracts_locked_ideas(tmp_path):
 def test_export_path_keeps_the_documented_minute_stamp(tmp_path):
     path = bs.session_export_path(str(tmp_path), WHEN)
     assert path.endswith("20260716-1608.md")
+
+
+def test_third_export_in_the_same_minute_gets_a_third_name(tmp_path):
+    bs.export_session([{"name": "senior_explorer", "content": "one"}], sessions_dir=str(tmp_path), when=WHEN)
+    bs.export_session([{"name": "senior_explorer", "content": "two"}], sessions_dir=str(tmp_path), when=WHEN)
+    third = bs.export_session([{"name": "senior_explorer", "content": "three"}], sessions_dir=str(tmp_path), when=WHEN)
+    assert third.endswith("20260716-1608-3.md")
+    assert "three" in open(third, encoding="utf-8").read()
