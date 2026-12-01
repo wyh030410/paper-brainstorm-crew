@@ -1,5 +1,7 @@
 """Cross-session memory survives bad files and attributes each rejection correctly."""
 
+import json
+
 import brainstorm as bs
 
 
@@ -97,8 +99,11 @@ def test_unreadable_summary_is_skipped(monkeypatch, tmp_path, capsys):
 def test_blank_memory_entries_are_omitted(monkeypatch, tmp_path):
     path = tmp_path / "memory.json"
     path.write_text(
-        '{"sessions": [], "locked_ideas": ["\n", "IDEA LOCKED: keep the action expert"], '
-        '"rejected_directions": ["  ", "do not repeat this direction"]}',
+        json.dumps({
+            "sessions": [],
+            "locked_ideas": ["\n", "IDEA LOCKED: keep the action expert"],
+            "rejected_directions": ["  ", "do not repeat this direction"],
+        }),
         encoding="utf-8",
     )
     monkeypatch.setattr(bs, "MEMORY_FILE", str(path))
