@@ -110,3 +110,10 @@ def test_pdf_upload_name_rejects_non_pdfs():
     assert bs.pdf_upload_name("notes.txt") is None
     assert bs.pdf_upload_name("..") is None
     assert bs.pdf_upload_name("bad\nname.pdf") is None
+
+
+def test_publish_missing_source_raises(tmp_path):
+    dest = tmp_path / "paper.pdf"
+    with pytest.raises(FileNotFoundError):
+        bs.publish_new_file(str(tmp_path / "missing.pdf"), str(dest))
+    assert not dest.exists()
