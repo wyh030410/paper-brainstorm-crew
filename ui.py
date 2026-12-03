@@ -7,12 +7,16 @@ Run:  python ui.py
 Then open http://localhost:7860 in your browser.
 """
 
+from __future__ import annotations
+
 import os
 import sys
 import json
 import threading
 import queue
 import time
+import shutil
+import tempfile
 from datetime import datetime
 
 import gradio as gr
@@ -88,6 +92,9 @@ def _run_session(initial_prompt: str):
     try:
         # 重置 groupchat
         bs.groupchat.messages.clear()
+        bs.lit_expert.update_system_message(
+            bs.LITERATURE_EXPERT_PROMPT + bs.load_reference_papers()
+        )
 
         # 设置人类输入模式
         bs.user.human_input_mode = "ALWAYS"
@@ -230,17 +237,28 @@ def upload_pdf(files):
     for f in files:
         filename = os.path.basename(f)
         dest = os.path.join(bs.DOCS_DIR, filename)
-        # gradio 给的是临时路径，复制过去
-        import shutil
-        shutil.copy2(f, dest)
-        results.append(f"  ✓ {filename}")
+        try:
+            with tempfile.NamedTemporaryFile(dir=bs.DOCS_DIR) as target:
+                with open(f, "rb") as source:
+                    shutil.copyfileobj(source, target)
+                target.flush()
+                os.link(target.name, dest)
+        except FileExistsError:
+            results.append(f"- {filename}：已存在，沿用论文库中的文件")
+            continue
+        except OSError as exc:
+            results.append(f"- {filename}：上传失败（{exc}）")
+            continue
+        results.append(f"- {filename}：已上传")
 
     # 重新处理 PDF
     bs._process_new_pdfs()
-    new_refs = bs.load_reference_papers()
-    paper_count = len([f for f in os.listdir(bs.SUMMARIES_DIR) if f.endswith(".md")]) if os.path.isdir(bs.SUMMARIES_DIR) else 0
+    for f in files:
+        filename = os.path.basename(f)
+        if not os.path.isfile(bs._get_summary_path(filename)):
+            results.append(f"- {filename}：未生成摘要，可再次尝试处理")
+    return "\n".join(results)
 
-    return f"已上传 {len(results)} 个文件:\n" + "\n".join(results) + f"\n\n知识库现有 {paper_count} 篇论文摘要"
 
 
 def get_memory_info():
@@ -416,6 +434,7 @@ with gr.Blocks(
 
 
 if __name__ == "__main__":
+    bs._process_new_pdfs()
     app.queue()      # 启用队列以支持 streaming/generator
     app.launch(
         server_name="0.0.0.0",

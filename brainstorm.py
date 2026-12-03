@@ -24,6 +24,8 @@ import os
 import json
 import hashlib
 import glob
+import sys
+import tempfile
 import urllib.request
 import urllib.parse
 from typing import Annotated
@@ -229,17 +231,16 @@ def _summarize_with_llm(paper_text: str, filename: str) -> str:
     """调用 Claude API 生成论文结构化摘要。"""
     api_key = os.getenv("ANTHROPIC_API_KEY")
     if not api_key:
-        return f"[No API key — raw excerpt]\n{paper_text[:2000]}"
+        raise RuntimeError("ANTHROPIC_API_KEY is required to summarize a PDF")
 
-    try:
-        import anthropic
-        client = anthropic.Anthropic(api_key=api_key)
-        response = client.messages.create(
-            model="claude-sonnet-4-5-20250514",  # 用 sonnet 总结，省钱
-            max_tokens=1500,
-            messages=[{
-                "role": "user",
-                "content": f"""You are reading the FULL text of an academic paper. Summarize it
+    import anthropic
+    client = anthropic.Anthropic(api_key=api_key)
+    response = client.messages.create(
+        model=os.getenv("PAPER_SUMMARY_MODEL", "claude-sonnet-4-5"),
+        max_tokens=1500,
+        messages=[{
+            "role": "user",
+            "content": f"""You are reading the FULL text of an academic paper. Summarize it
 in a structured format. Be concise but cover ALL key technical details
 including the method, experiments, and results. Output in English.
 
@@ -255,12 +256,12 @@ Format:
 
 Paper text from {filename}:
 {paper_text}"""
-            }]
-        )
-        return response.content[0].text
-    except Exception as e:
-        print(f"[WARNING] LLM summary failed for {filename}: {e}")
-        return f"[Summary failed — raw excerpt]\n{paper_text[:2000]}"
+        }]
+    )
+    summary = "\n".join(block.text for block in response.content if block.type == "text").strip()
+    if not summary:
+        raise ValueError("The model returned an empty summary")
+    return summary
 
 
 def _get_summary_path(pdf_filename: str) -> str:
@@ -269,12 +270,13 @@ def _get_summary_path(pdf_filename: str) -> str:
     return os.path.join(SUMMARIES_DIR, f"{name}.md")
 
 
-def _process_new_pdfs():
+def _process_new_pdfs(*, force=False):
     """扫描 docs/ 里的 PDF，没有对应摘要的就用 AI 总结并保存。"""
     if not os.path.isdir(DOCS_DIR):
         return
 
-    pdf_files = glob.glob(os.path.join(DOCS_DIR, "*.pdf"))
+    pdf_files = [entry.path for entry in os.scandir(DOCS_DIR)
+                 if entry.is_file() and entry.name.lower().endswith(".pdf")]
     if not pdf_files:
         return
 
@@ -292,7 +294,7 @@ def _process_new_pdfs():
         summary_path = _get_summary_path(filename)
 
         # 已有摘要文件 → 已读，跳过
-        if os.path.exists(summary_path):
+        if not force and os.path.exists(summary_path):
             continue
 
         # 新论文，需要总结
@@ -301,7 +303,7 @@ def _process_new_pdfs():
             pages_text = []
             for page in reader.pages:  # 读全文
                 text = page.extract_text()
-                if text:
+                if text and text.strip():
                     pages_text.append(text.strip())
 
             if not pages_text:
@@ -313,8 +315,18 @@ def _process_new_pdfs():
             summary = _summarize_with_llm(full_text, filename)
 
             # 保存为 .md 文件
-            with open(summary_path, "w", encoding="utf-8") as f:
-                f.write(summary)
+            temp_path = None
+            try:
+                with tempfile.NamedTemporaryFile(
+                    mode="w", encoding="utf-8", dir=SUMMARIES_DIR, delete=False
+                ) as f:
+                    temp_path = f.name
+                    f.write(summary)
+                os.replace(temp_path, summary_path)
+                temp_path = None
+            finally:
+                if temp_path is not None:
+                    os.unlink(temp_path)
             print(f"[PDF] Saved summary → {os.path.relpath(summary_path)}")
         except Exception as e:
             print(f"[WARNING] Failed to process {filename}: {e}")
@@ -348,24 +360,15 @@ def load_reference_papers() -> str:
     )
 
 
-# CLI 参数处理
-import sys
-
-# --resummarize: 删除所有摘要，强制重新总结
-if "--resummarize" in sys.argv:
-    if os.path.isdir(SUMMARIES_DIR):
-        for f in glob.glob(os.path.join(SUMMARIES_DIR, "*.md")):
-            os.remove(f)
-        print("[PDF] Cleared all summaries — will re-summarize all papers.")
-
-# 处理新 PDF（没有对应 .md 的）
-_process_new_pdfs()
+# 只在 CLI 启动时读取 PDF。Web UI 在上传时处理。
+if __name__ == "__main__":
+    _process_new_pdfs(force="--resummarize" in sys.argv)
 
 # 从 summaries/ 加载知识库
 _reference_papers = load_reference_papers()
 
 # 启动时打印论文列表
-if _reference_papers:
+if __name__ == "__main__" and _reference_papers:
     md_files = glob.glob(os.path.join(SUMMARIES_DIR, "*.md"))
     total_chars = len(_reference_papers)
     print(f"\n[Knowledge Base] {len(md_files)} papers loaded ({total_chars} chars):")
@@ -548,10 +551,7 @@ Rules:
 )
 
 # ---- Literature Expert ----
-lit_expert = autogen.AssistantAgent(
-    name="literature_expert",
-    llm_config=llm_config,
-    system_message="""You are a literature expert in VLA models, model
+LITERATURE_EXPERT_PROMPT = """You are a literature expert in VLA models, model
 compression (quantization, pruning, distillation), parameter-efficient
 fine-tuning (LoRA, QLoRA, adapters), diffusion policies, flow matching,
 and efficient inference for foundation models. You know the 2024-2026
@@ -570,7 +570,12 @@ Rules:
 4. Keep responses tight: a few bullets, not a literature review.
 5. You have a search_papers tool — USE IT to verify claims instead of
    guessing. Search before making novelty judgments.
-""" + _reference_papers,
+"""
+
+lit_expert = autogen.AssistantAgent(
+    name="literature_expert",
+    llm_config=llm_config,
+    system_message=LITERATURE_EXPERT_PROMPT + _reference_papers,
 )
 
 # Register the search tool so literature_expert can call it
